@@ -62,5 +62,7 @@ namespace Com.IsartDigital.Utils
 
             return pNormal.z >= 0f ? Vector3Int.forward : Vector3Int.back;
         }
+
+        public static float GetSmoothFactor(float pSpeed) => 1f - Mathf.Exp(-Mathf.Max(0f, pSpeed) * Time.deltaTime);
     }
 }

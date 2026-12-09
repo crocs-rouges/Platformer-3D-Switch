@@ -270,6 +270,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.CameraBehaviour.CameraRotateAround
   targetPosSmoothSpeed: 8
+  currentTarget: {fileID: 7010727984401000481}
   minZoom: 5
   maxZoom: 30
   zoomSensitivity: 0.2
@@ -608,6 +609,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+--- !u!1 &7010727984401000481 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+  m_PrefabInstance: {fileID: 7010727984401000480}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

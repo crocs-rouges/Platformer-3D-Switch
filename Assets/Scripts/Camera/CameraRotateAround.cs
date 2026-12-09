@@ -1,5 +1,6 @@
 using System;
 using Com.IsartDigital.Input;
+using Com.IsartDigital.Utils;
 using UnityEngine;
 
 // Author : Romain Chevalier
@@ -11,7 +12,7 @@ namespace Com.IsartDigital.CameraBehaviour
         [Header("Target")]
         public static Action<GameObject> OnTargetChange { get; set; }
         [SerializeField] private float targetPosSmoothSpeed = 8f;
-        private GameObject currentTarget;
+        [SerializeField] private GameObject currentTarget;
         private Vector3 currentTargetPosition;
 
         [Header("Zoom")]
@@ -56,6 +57,7 @@ namespace Com.IsartDigital.CameraBehaviour
             // Initialize Variables
             targetZoom = Mathf.Max(minZoom, maxZoom / 2f);
             currentZoom = targetZoom;
+            if (currentTarget != null) currentTargetPosition = currentTarget.transform.position;
 
             float lInitialPitch = transform.eulerAngles.x;
             if (lInitialPitch > 180f) lInitialPitch -= 360f;
@@ -100,17 +102,20 @@ namespace Com.IsartDigital.CameraBehaviour
                 mouseInputRotateAxisY = 0f;
             }
 
-            currentRoll = Mathf.Lerp(currentRoll, lTargetRoll, GetSmoothFactor(rollSpeed));
+            currentRoll = Mathf.Lerp(currentRoll, lTargetRoll, UsefulValues.GetSmoothFactor(rollSpeed));
 
             Quaternion lTargetRotation = Quaternion.Euler(targetPitch, targetYaw, currentRoll);
-            transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, GetSmoothFactor(rotationSmoothSpeed));
+            transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, UsefulValues.GetSmoothFactor(rotationSmoothSpeed));
         }
 
-        private void UpdateZoom() => currentZoom = Mathf.Lerp(currentZoom, targetZoom, GetSmoothFactor(zoomSmoothSpeed));
+        private void UpdateZoom() => currentZoom = Mathf.Lerp(currentZoom, targetZoom, UsefulValues.GetSmoothFactor(zoomSmoothSpeed));
 
-        private void UpdateTargetPosition() => currentTargetPosition = Vector3.Lerp(currentTargetPosition, currentTarget.transform.position, GetSmoothFactor(targetPosSmoothSpeed));
-
-        private static float GetSmoothFactor(float pSpeed) => 1f - Mathf.Exp(-Mathf.Max(0f, pSpeed) * Time.deltaTime);
+        private void UpdateTargetPosition()
+        {
+            if (currentTarget == null) return;
+            float lSmoothFactor = UsefulValues.GetSmoothFactor(targetPosSmoothSpeed);
+            currentTargetPosition = Vector3.Lerp(currentTargetPosition, currentTarget.transform.position, lSmoothFactor);
+        }
 
         private void CameraZoom(float pZoom)
         {

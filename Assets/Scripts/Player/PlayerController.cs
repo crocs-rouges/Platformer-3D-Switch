@@ -1,11 +1,11 @@
 using UnityEngine;
-using System;
 using Com.IsartDigital.CameraBehaviour;
 
 // Author : Romain Chevalier
 
 namespace Com.IsartDigital
 {
+    [RequireComponent(typeof(Rigidbody))]
     public class PlayerController : MonoBehaviour
     {
         [SerializeField] private Rigidbody rb;
