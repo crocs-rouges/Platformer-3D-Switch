@@ -133,6 +133,7 @@ GameObject:
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
   - component: {fileID: 330585549}
+  - component: {fileID: 330585550}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -207,8 +208,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15193528, y: 0.04914065, z: -0.007563472, w: 0.98713917}
-  m_LocalPosition: {x: 4.843118, y: 5.0856466, z: 5.739386}
+  m_LocalRotation: {x: 0.15212339, y: -0.00000003887078, z: 0.000000005982786, w: 0.98836154}
+  m_LocalPosition: {x: 5.6008716, y: 5.0856466, z: 5.7016644}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -315,6 +316,22 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
+--- !u!114 &330585550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52a36de8a9a6abc48850c08681ffa782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.CameraController
+  cinemachineOrbitalFollow: {fileID: 1228538091}
+  zoomSmoothFactor: 2
+  minZoom: 5
+  maxZoom: 15
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -593,8 +610,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1228538085}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15193528, y: 0.04914065, z: -0.0075634713, w: 0.98713917}
-  m_LocalPosition: {x: 4.843118, y: 5.0856466, z: 5.739386}
+  m_LocalRotation: {x: 0.15212339, y: -0.000000038754358, z: 0.0000000052263784, w: 0.98836154}
+  m_LocalPosition: {x: 5.6008716, y: 5.0856466, z: 5.7016644}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -720,8 +737,8 @@ MonoBehaviour:
     Range: {x: -180, y: 180}
     Wrap: 1
     Recentering:
-      Enabled: 0
-      Wait: 1
+      Enabled: 1
+      Wait: 3
       Time: 2
     Restrictions: 0
   VerticalAxis:
@@ -730,8 +747,8 @@ MonoBehaviour:
     Range: {x: -10, y: 45}
     Wrap: 0
     Recentering:
-      Enabled: 0
-      Wait: 1
+      Enabled: 1
+      Wait: 3
       Time: 2
     Restrictions: 0
   RadialAxis:

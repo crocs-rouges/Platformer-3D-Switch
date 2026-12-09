@@ -20,14 +20,14 @@ namespace Com.IsartDigital
         #region Serialized Fields
         [Header("Movement")]
         [SerializeField] private float walkSpeed = 10f;
-        [SerializeField] private float sprintSpeed = 30f;
+        [SerializeField] private float minSpeed = 10f;
         [SerializeField] private float maxSpeed = 200f;
         [SerializeField] private float groundDrag;
         [SerializeField] private float jumpForce;
         [SerializeField] private float jumpCooldown;
         [SerializeField] private float airMultiplier;
         [SerializeField] private float rotationSpeed = 10f;
-        [SerializeField] private float cameraRotationSpeed = 4f;
+        [SerializeField] private float cameraRotationPlayerSmoothFactor = 80f;
         private Vector2 currentStickDirection;
 
         [Header("Ground Check")]
@@ -76,6 +76,10 @@ namespace Com.IsartDigital
             // Handle drag
             if (isGrounded) rb.linearDamping = groundDrag;
             else rb.linearDamping = 0f;
+
+            // Send Speed to Camera
+            float lSpeedValue = Mathf.InverseLerp(minSpeed, maxSpeed, currentMoveSpeed);
+            CameraController.OnCameraZoomChangeFactor?.Invoke(lSpeedValue);
         }
 
 
@@ -116,7 +120,7 @@ namespace Com.IsartDigital
 
             // Calculate movement direction relative to camera
             targetMoveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
-            currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationSpeed));
+            currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationPlayerSmoothFactor));
 
             // Rotate the player smoothly towards the movement direction
             if (targetMoveDirection != Vector3.zero)
