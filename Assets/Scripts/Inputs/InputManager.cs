@@ -3,7 +3,6 @@ using System;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-using UnityEngine.InputSystem.Utilities;
 
 // Author : Romain Chevalier
 
@@ -12,7 +11,7 @@ namespace Com.IsartDigital.Input
     public class InputManager : MonoBehaviour
     {
         [SerializeField] private InputActionAsset baseInputActionMap;
-        private const string CAMERA = "Camera";
+        private const string PLAYER = "Player";
 
         [Header("Zoom")]
         public static Action<float> OnZoom { get; set; }
@@ -22,7 +21,6 @@ namespace Com.IsartDigital.Input
         public static Action<float, float> OnRotateCamera { get; set; }
         public static Action<bool> OnMouseLookStateChange { get; set; }
         private const float MOUSE_SENSITIVITY_MULTIPLIER = 0.1f;
-        private InputAction rotateCameraInput;
         private InputAction mouseLookCameraInput;
         private bool isMouseLooking;
 
@@ -30,13 +28,21 @@ namespace Com.IsartDigital.Input
         public static Action OnPauseGame { get; set; }
         private InputAction pauseGame;
 
+        #region Player
+        [Header("Player Movement")]
+        public static Action<Vector2> OnPlayerMovement { get; set; }
+        private InputAction playerMoveInput;
+
+        #endregion
+
         #region GetInputs
         private void OnEnable() => EnhancedTouchSupport.Enable();
 
         protected virtual void Start()
         {
-            StartInput(ref pauseGame, "UI", "Pause");
             StartCameraInputs();
+            StartPlayerInput();
+            // StartInput(ref pauseGame, "UI", "Pause");
         }
 
         private void StartInput(ref InputAction pInputAction, string pMap, string pAction)
@@ -45,22 +51,33 @@ namespace Com.IsartDigital.Input
             pInputAction.Enable();
         }
 
+        private void StartPlayerInput()
+        {
+            StartInput(ref playerMoveInput, PLAYER, "Move");
+
+        }
+
         private void StartCameraInputs()
         {
-            StartInput(ref rotateCameraInput, CAMERA, "Rotate");
-            StartInput(ref mouseLookCameraInput, CAMERA, "Mouse Look");
+            StartInput(ref mouseLookCameraInput, PLAYER, "Look");
         }
         #endregion
         protected virtual void LateUpdate()
         {
-            UpdatePauseGame();
+            // UpdatePauseGame();
 
             if (Time.timeScale == 0f)
             {
                 SetMouseLookingState(false);
                 return;
             }
+            else SetMouseLookingState(true);
+
+            // Camera
             UpdateCameraRotation();
+
+            // Player
+            UpdatePlayerMovement();
         }
         #region Camera
         /// <summary>
@@ -68,25 +85,13 @@ namespace Com.IsartDigital.Input
         /// </summary>
         private void UpdateCameraRotation()
         {
-            bool lIsPinching = Touch.activeTouches.Count >= 2;
-            if (lIsPinching) return;
-
-            // Rotate w Keyboard
-            Vector2 lLookKeyboard = -rotateCameraInput.ReadValue<Vector2>();
-
-            float lMouseInputRotateAxisX = lLookKeyboard.x;
-            float lMouseInputRotateAxisY = lLookKeyboard.y;
-
             // Look w Mouse
             Vector2 lLookMouse = mouseLookCameraInput.ReadValue<Vector2>();
-            bool lIsMouseLooking = lLookMouse != Vector2.zero;
-            if (lIsMouseLooking)
-            {
-                lMouseInputRotateAxisX = lLookMouse.x * MOUSE_SENSITIVITY_MULTIPLIER;
-                lMouseInputRotateAxisY = lLookMouse.y * MOUSE_SENSITIVITY_MULTIPLIER;
-            }
+            if (lLookMouse == Vector2.zero) return;
 
-            SetMouseLookingState(lIsMouseLooking);
+            float lMouseInputRotateAxisX = lLookMouse.x * MOUSE_SENSITIVITY_MULTIPLIER;
+            float lMouseInputRotateAxisY = lLookMouse.y * MOUSE_SENSITIVITY_MULTIPLIER;
+
             OnRotateCamera?.Invoke(lMouseInputRotateAxisX, lMouseInputRotateAxisY);
         }
 
@@ -100,8 +105,6 @@ namespace Com.IsartDigital.Input
             OnMouseLookStateChange?.Invoke(isMouseLooking);
         }
 
-
-
         private void UpdateCameraZoom()
         {
             float lZoomValue = zoomInput.ReadValue<float>();
@@ -113,6 +116,13 @@ namespace Com.IsartDigital.Input
         {
             if (pauseGame.WasPressedThisFrame())
                 OnPauseGame?.Invoke();
+        }
+        #endregion
+        #region Player
+        private void UpdatePlayerMovement()
+        {
+            Vector2 lStickDirection = playerMoveInput.ReadValue<Vector2>();
+            OnPlayerMovement?.Invoke(lStickDirection);
         }
         #endregion
         private void OnDisable() => EnhancedTouchSupport.Disable();

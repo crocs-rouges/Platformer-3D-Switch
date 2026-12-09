@@ -1,5 +1,6 @@
 using UnityEngine;
 using Com.IsartDigital.CameraBehaviour;
+using Com.IsartDigital.Input;
 
 // Author : Romain Chevalier
 
@@ -25,17 +26,15 @@ namespace Com.IsartDigital
         [SerializeField] private float jumpCooldown;
         [SerializeField] private float airMultiplier;
         [SerializeField] private float rotationSpeed = 10f;
-
-        [Header("Keybinds")]
-        [SerializeField] private InputActionAsset inputActions;
+        private Vector2 currentStickDirection;
 
         [Header("Ground Check")]
         [SerializeField] private float playerHeight;
         [SerializeField] private Transform cameraOrientation;
         [SerializeField] private LayerMask whatIsGround;
+        [SerializeField] private Rigidbody rb;
         #endregion Serialized Fields
 
-        [SerializeField] private Rigidbody rb;
         #region Private Variables
         private float currentMoveSpeed;
         private bool isGrounded;
@@ -54,8 +53,12 @@ namespace Com.IsartDigital
 
             if (cameraOrientation == null && Camera.main != null)
                 cameraOrientation = Camera.main.transform;
+
             // Receive Inputs
+            InputManager.OnPlayerMovement += SetMovementDirection;
         }
+
+        private void SetMovementDirection(Vector2 pDirection) => currentStickDirection = pDirection;
 
         protected virtual void Update()
         {
@@ -64,35 +67,17 @@ namespace Com.IsartDigital
             isGrounded = Physics.Raycast(transform.position, Vector3.down, lRayLength, whatIsGround);
             Debug.DrawLine(transform.position, transform.position + Vector3.down * lRayLength);
 
-            MyInput();
             SpeedControl();
 
             // Handle drag
-            if (isGrounded)
-                rb.linearDamping = groundDrag;
-            else
-                rb.linearDamping = 0f;
+            if (isGrounded) rb.linearDamping = groundDrag;
+            else rb.linearDamping = 0f;
         }
 
 
         private void FixedUpdate()
         {
             MovePlayer();
-        }
-
-        private void MyInput()
-        {
-            InputActionMap lPlayerMap = inputActions.FindActionMap("Player");
-            if (lPlayerMap == null) return;
-
-            // Movement
-            Vector2 lStickDirection = lPlayerMap.FindAction("Move").ReadValue<Vector2>();
-            horizontalInput = lStickDirection.x;
-            verticalInput = lStickDirection.y;
-
-            // Jump
-            if (lPlayerMap.FindAction("Jump").IsPressed() && isGrounded)
-                Jump();
         }
 
         private void MovePlayer()
@@ -110,7 +95,7 @@ namespace Com.IsartDigital
             lCamRight.Normalize();
 
             // Calculate movement direction relative to camera
-            moveDirection = lCamForward * verticalInput + lCamRight * horizontalInput;
+            moveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
 
             // Rotate the player smoothly towards the movement direction for a 3D TPS feel
             if (moveDirection != Vector3.zero)
@@ -139,14 +124,6 @@ namespace Com.IsartDigital
                 rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
             }
         }
-
-        private void Jump()
-        {
-            // Reset Y velocity before jumping
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-
-            rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
-        }
         #region Movement
         private void TryMove()
         {
@@ -165,7 +142,10 @@ namespace Com.IsartDigital
         }
         protected virtual void Jump()
         {
+            // Reset Y velocity before jumping
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
+            rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
         }
         #endregion
         #region Wall Jump

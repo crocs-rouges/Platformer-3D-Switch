@@ -469,9 +469,9 @@ GameObject:
   - component: {fileID: 1649277850}
   - component: {fileID: 1649277849}
   - component: {fileID: 1649277848}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Terrain
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -560,6 +560,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3081960251197608752, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: cameraOrientation
+      value: 
+      objectReference: {fileID: 330585546}
     - target: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_Name
       value: Player

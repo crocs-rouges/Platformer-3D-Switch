@@ -156,7 +156,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b6619d109bd33d543b96f5b8ecb04f82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.PlayerController
-  rb: {fileID: 0}
+  walkSpeed: 10
+  sprintSpeed: 30
+  maxSpeed: 200
+  groundDrag: 0
+  jumpForce: 0
+  jumpCooldown: 0
+  airMultiplier: 0
+  rotationSpeed: 10
+  playerHeight: 2
+  cameraOrientation: {fileID: 0}
+  whatIsGround:
+    serializedVersion: 2
+    m_Bits: 64
+  rb: {fileID: 5252637386499675997}
 --- !u!1 &4339329850110374778
 GameObject:
   m_ObjectHideFlags: 0
