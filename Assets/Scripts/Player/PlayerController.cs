@@ -56,6 +56,7 @@ namespace Com.IsartDigital
 
             // Receive Inputs
             InputManager.OnPlayerMovement += SetMovementDirection;
+            InputManager.OnPlayerJump += TryJump;
         }
 
         private void SetMovementDirection(Vector2 pDirection) => currentStickDirection = pDirection;
@@ -77,13 +78,29 @@ namespace Com.IsartDigital
 
         private void FixedUpdate()
         {
-            MovePlayer();
+            TryMove();
         }
 
-        private void MovePlayer()
+        private void SpeedControl()
+        {
+            Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+
+            // Limit velocity if needed
+            if (lFlatVel.magnitude > currentMoveSpeed)
+            {
+                Vector3 lLimitedVel = lFlatVel.normalized * currentMoveSpeed;
+                rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
+            }
+        }
+        #region Movement
+        private void TryMove()
         {
             if (cameraOrientation == null) return;
+            Move();
+        }
 
+        protected virtual void Move()
+        {
             // Get camera forward and right vectors, flattened on the horizontal plane (Y = 0)
             Vector3 lCamForward = cameraOrientation.forward;
             Vector3 lCamRight = cameraOrientation.right;
@@ -112,33 +129,12 @@ namespace Com.IsartDigital
             else if (!isGrounded)
                 rb.AddForce(moveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
         }
-
-        private void SpeedControl()
-        {
-            Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-
-            // Limit velocity if needed
-            if (lFlatVel.magnitude > currentMoveSpeed)
-            {
-                Vector3 lLimitedVel = lFlatVel.normalized * currentMoveSpeed;
-                rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
-            }
-        }
-        #region Movement
-        private void TryMove()
-        {
-
-        }
-
-        protected virtual void Move()
-        {
-
-        }
         #endregion
         #region Jump
         private void TryJump()
         {
-
+            if (!isGrounded) return;
+            Jump();
         }
         protected virtual void Jump()
         {
@@ -151,7 +147,7 @@ namespace Com.IsartDigital
         #region Wall Jump
         private void TryWallJump()
         {
-
+            WallJump();
         }
         protected virtual void WallJump()
         {

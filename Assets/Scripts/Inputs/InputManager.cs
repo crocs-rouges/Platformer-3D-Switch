@@ -33,6 +33,10 @@ namespace Com.IsartDigital.Input
         public static Action<Vector2> OnPlayerMovement { get; set; }
         private InputAction playerMoveInput;
 
+        [Header("Player Jump")]
+        public static Action OnPlayerJump { get; set; }
+        private InputAction playerJumpInput;
+
         #endregion
 
         #region GetInputs
@@ -42,7 +46,7 @@ namespace Com.IsartDigital.Input
         {
             StartCameraInputs();
             StartPlayerInput();
-            // StartInput(ref pauseGame, "UI", "Pause");
+            StartInput(ref pauseGame, "UI", "Pause");
         }
 
         private void StartInput(ref InputAction pInputAction, string pMap, string pAction)
@@ -54,6 +58,7 @@ namespace Com.IsartDigital.Input
         private void StartPlayerInput()
         {
             StartInput(ref playerMoveInput, PLAYER, "Move");
+            StartInput(ref playerJumpInput, PLAYER, "Jump");
 
         }
 
@@ -64,7 +69,7 @@ namespace Com.IsartDigital.Input
         #endregion
         protected virtual void LateUpdate()
         {
-            // UpdatePauseGame();
+            UpdatePauseGame();
 
             if (Time.timeScale == 0f)
             {
@@ -78,6 +83,7 @@ namespace Com.IsartDigital.Input
 
             // Player
             UpdatePlayerMovement();
+            UpdatePlayerJump();
         }
         #region Camera
         /// <summary>
@@ -123,6 +129,12 @@ namespace Com.IsartDigital.Input
         {
             Vector2 lStickDirection = playerMoveInput.ReadValue<Vector2>();
             OnPlayerMovement?.Invoke(lStickDirection);
+        }
+
+        private void UpdatePlayerJump()
+        {
+            if (playerJumpInput.ReadValue<float>() != 0)
+                OnPlayerJump?.Invoke();
         }
         #endregion
         private void OnDisable() => EnhancedTouchSupport.Disable();

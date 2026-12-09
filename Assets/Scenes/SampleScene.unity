@@ -278,7 +278,7 @@ MonoBehaviour:
   zoomSmoothSpeed: 10
   rotationSpeed: 70
   rotationSmoothSpeed: 12
-  minPitch: -70
+  minPitch: 5
   maxPitch: 85
   maxRollAngle: 3
   rollSpeed: 6

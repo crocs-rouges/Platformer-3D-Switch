@@ -159,10 +159,10 @@ MonoBehaviour:
   walkSpeed: 10
   sprintSpeed: 30
   maxSpeed: 200
-  groundDrag: 0
-  jumpForce: 0
+  groundDrag: 10
+  jumpForce: 5
   jumpCooldown: 0
-  airMultiplier: 0
+  airMultiplier: 2
   rotationSpeed: 10
   playerHeight: 2
   cameraOrientation: {fileID: 0}
