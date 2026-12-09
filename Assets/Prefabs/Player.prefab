@@ -35,6 +35,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 523218443778167788}
+  - {fileID: 4737045849402198497}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5047814939103468391
@@ -164,7 +165,8 @@ MonoBehaviour:
   jumpCooldown: 0
   airMultiplier: 2
   rotationSpeed: 10
-  playerHeight: 2
+  cameraRotationSpeed: 80
+  playerHeight: 2.3
   cameraOrientation: {fileID: 0}
   whatIsGround:
     serializedVersion: 2
@@ -202,6 +204,37 @@ Transform:
   - {fileID: 9169094567274290453}
   m_Father: {fileID: 6643793408833650921}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8266296086415291386
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4737045849402198497}
+  m_Layer: 0
+  m_Name: Player Camera Reset Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4737045849402198497
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8266296086415291386}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.056054387, y: -0, z: -0, w: 0.99842775}
+  m_LocalPosition: {x: 0, y: 1.51, z: -4.789}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6643793408833650921}
+  m_LocalEulerAnglesHint: {x: 6.427, y: 0, z: 0}
 --- !u!1 &8556825210663159487
 GameObject:
   m_ObjectHideFlags: 0

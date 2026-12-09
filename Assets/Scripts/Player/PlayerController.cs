@@ -1,6 +1,7 @@
 using UnityEngine;
 using Com.IsartDigital.CameraBehaviour;
 using Com.IsartDigital.Input;
+using Com.IsartDigital.Utils;
 
 // Author : Romain Chevalier
 
@@ -26,6 +27,7 @@ namespace Com.IsartDigital
         [SerializeField] private float jumpCooldown;
         [SerializeField] private float airMultiplier;
         [SerializeField] private float rotationSpeed = 10f;
+        [SerializeField] private float cameraRotationSpeed = 4f;
         private Vector2 currentStickDirection;
 
         [Header("Ground Check")]
@@ -38,7 +40,8 @@ namespace Com.IsartDigital
         #region Private Variables
         private float currentMoveSpeed;
         private bool isGrounded;
-        private Vector3 moveDirection;
+        private Vector3 currentMoveDirection;
+        private Vector3 targetMoveDirection;
         #endregion
 
 
@@ -101,7 +104,7 @@ namespace Com.IsartDigital
 
         protected virtual void Move()
         {
-            // Get camera forward and right vectors, flattened on the horizontal plane (Y = 0)
+            // Get camera forward and right vectors
             Vector3 lCamForward = cameraOrientation.forward;
             Vector3 lCamRight = cameraOrientation.right;
 
@@ -112,22 +115,23 @@ namespace Com.IsartDigital
             lCamRight.Normalize();
 
             // Calculate movement direction relative to camera
-            moveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
+            targetMoveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
+            currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationSpeed));
 
-            // Rotate the player smoothly towards the movement direction for a 3D TPS feel
-            if (moveDirection != Vector3.zero)
+            // Rotate the player smoothly towards the movement direction
+            if (targetMoveDirection != Vector3.zero)
             {
-                Quaternion lTargetRotation = Quaternion.LookRotation(moveDirection.normalized, Vector3.up);
+                Quaternion lTargetRotation = Quaternion.LookRotation(targetMoveDirection.normalized, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, Time.fixedDeltaTime * rotationSpeed);
             }
 
             // Apply movement force on ground
             if (isGrounded)
-                rb.AddForce(moveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER, ForceMode.Force);
+                rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER, ForceMode.Force);
 
             // Apply movement force in air
             else if (!isGrounded)
-                rb.AddForce(moveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
+                rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
         }
         #endregion
         #region Jump
