@@ -21,6 +21,11 @@ namespace Com.IsartDigital
         [SerializeField] private float gravityMultiply = 1f;
         [SerializeField] private float gravityPullMultiply = 3f;
 
+        [Header("Acceleration")]
+        [SerializeField] private float downhillAcceleration = 20f;
+        [SerializeField] private float uphillDecceleration = 10f;
+        private const float GROUND_ANGLE_THRESHOLD = 0.05f;
+
         [Header("Movement")]
         [SerializeField] private float minSpeed = 10f;
         [SerializeField] private float maxSpeed = 200f;
@@ -96,6 +101,7 @@ namespace Com.IsartDigital
             TryMove();
             ApplyGravity();
             SpeedControl();
+            UpdateCurrentMoveSpeed();
         }
 
         private void UpdateGroundCheck()
@@ -166,7 +172,7 @@ namespace Com.IsartDigital
 
         private void SpeedControl()
         {
-            Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            Vector3 lFlatVel = rb.linearVelocity;
 
             // Limit velocity if needed
             if (lFlatVel.magnitude > currentMoveSpeed)
@@ -236,6 +242,23 @@ namespace Com.IsartDigital
             // Apply movement force in air
             else if (!isGrounded)
                 rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
+        }
+        private void UpdateCurrentMoveSpeed()
+        {
+            if (!isGrounded) return;
+
+            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
+            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
+
+            // Go Down
+            if (lAngleDot > GROUND_ANGLE_THRESHOLD)
+                currentMoveSpeed += lAngleDot * downhillAcceleration * Time.fixedDeltaTime;
+
+            // Go Up
+            else if (lAngleDot < GROUND_ANGLE_THRESHOLD)
+                currentMoveSpeed -= Mathf.Abs(lAngleDot) * uphillDecceleration * Time.fixedDeltaTime;
+
+            currentMoveSpeed = Mathf.Clamp(currentMoveSpeed, minSpeed, maxSpeed);
         }
         #endregion
         #region Gravity

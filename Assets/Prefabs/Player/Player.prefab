@@ -164,9 +164,11 @@ MonoBehaviour:
   gravityForce: 30
   gravityMultiply: 1
   gravityPullMultiply: 3
+  downhillAcceleration: 80
+  uphillDecceleration: 30
   minSpeed: 10
   maxSpeed: 200
-  groundDrag: 1
+  groundDrag: 10
   maxDeckTiltAngle: 15
   jumpForce: 10
   jumpCooldown: 0.3
