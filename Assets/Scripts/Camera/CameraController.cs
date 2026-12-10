@@ -12,6 +12,8 @@ namespace Com.IsartDigital
     {
         [SerializeField] private CinemachineOrbitalFollow cinemachineOrbitalFollow;
         [SerializeField] private CinemachineOrbitalFollow cinemachineTuckCamera;
+
+        public static Action<Transform> OnCameraChangeTarget { get; set; }
         #region Zoom
         /// <summary>
         /// Value between 0 & 1 
@@ -33,6 +35,7 @@ namespace Com.IsartDigital
         #endregion
         private void Start()
         {
+            OnCameraChangeTarget += ChangeCameraTarget;
             OnCameraZoomChangeFactor += ChangeZoom;
             InputManager.OnPlayerTuck += ChangeCamera;
 
@@ -54,6 +57,13 @@ namespace Com.IsartDigital
         private void ChangeZoom(float pValue)
         {
             targetZoom = Mathf.Lerp(minZoom, maxZoom, pValue);
+        }
+
+        private void ChangeCameraTarget(Transform pTarget)
+        {
+            Debug.Log($"Change Camera Target");
+            cinemachineOrbitalFollow.GetComponent<CinemachineCamera>().Target.TrackingTarget = pTarget;
+            cinemachineTuckCamera.GetComponent<CinemachineCamera>().Target.TrackingTarget = pTarget;
         }
 
         private void ChangeCamera()

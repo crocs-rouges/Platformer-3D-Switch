@@ -42,6 +42,14 @@ namespace Com.IsartDigital.Input
         private InputAction playerTuckInput;
         private bool isTuck = false;
 
+        [Header("Player Tuck")]
+        public static Action<float> OnPlayerRotate { get; set; }
+        private InputAction playerRotateInput;
+
+        [Header("Player Tuck")]
+        public static Action OnResetToCheckPoint { get; set; }
+        private InputAction playerResetToCheckPointInput;
+
         #endregion
 
         #region GetInputs
@@ -65,6 +73,8 @@ namespace Com.IsartDigital.Input
             StartInput(ref playerMoveInput, PLAYER, "Move");
             StartInput(ref playerJumpInput, PLAYER, "Jump");
             StartInput(ref playerTuckInput, PLAYER, "Tuck");
+            StartInput(ref playerRotateInput, PLAYER, "Rotate");
+            StartInput(ref playerResetToCheckPointInput, PLAYER, "Reset");
         }
 
         private void StartCameraInputs()
@@ -90,6 +100,9 @@ namespace Com.IsartDigital.Input
             UpdatePlayerMovement();
             UpdatePlayerJump();
             UpdatePlayerTuck();
+            UpdatePlayerRotate();
+
+            UpdateResetToCheckPoint();
         }
         #region Camera
         /// <summary>
@@ -157,6 +170,18 @@ namespace Com.IsartDigital.Input
                 isTuck = false;
                 OnPlayerTuck?.Invoke();
             }
+        }
+
+        private void UpdatePlayerRotate()
+        {
+            float lRotateValue = playerRotateInput.ReadValue<float>();
+            OnPlayerRotate?.Invoke(lRotateValue);
+        }
+
+        private void UpdateResetToCheckPoint()
+        {
+            if (playerResetToCheckPointInput.WasPressedThisFrame())
+                OnResetToCheckPoint?.Invoke();
         }
         #endregion
         private void OnDisable() => EnhancedTouchSupport.Disable();

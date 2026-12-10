@@ -89,7 +89,7 @@ namespace Com.IsartDigital
         protected virtual void Start()
         {
             rb ??= GetComponent<Rigidbody>();
-            CameraRotateAround.OnTargetChange?.Invoke(gameObject);
+            CameraController.OnCameraChangeTarget?.Invoke(transform);
 
             rb.freezeRotation = true;
 
@@ -364,12 +364,10 @@ namespace Com.IsartDigital
             {
                 gravityMultiply = gravityPullMultiply;
                 Tuck();
-                // Update Camera
             }
             else
             {
                 gravityMultiply = 1f;
-                // Reset Visual & Camera
                 skateVisual.transform.localScale = Vector3.one;
             }
         }
