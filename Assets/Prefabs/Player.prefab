@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5047814939103468391}
   - component: {fileID: 1598658999614362119}
   - component: {fileID: 5252637386499675997}
-  - component: {fileID: 2620401276398868735}
+  - component: {fileID: 1302515179435659567}
   - component: {fileID: 3081960251197608752}
   m_Layer: 0
   m_Name: Player
@@ -32,7 +32,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 5.60087, y: 2.68, z: 13.3314}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 523218443778167788}
   - {fileID: 4737045849402198497}
@@ -119,17 +119,17 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 112
-  m_CollisionDetection: 0
---- !u!65 &2620401276398868735
-BoxCollider:
+  m_CollisionDetection: 1
+--- !u!136 &1302515179435659567
+CapsuleCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3556476290663859458}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: d55a805fdb3853d4e9cef7fdac7cfec2, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -140,9 +140,11 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 0.56526494, z: 4.384247}
-  m_Center: {x: 0, y: -0.08049142, z: 0.01318264}
+  serializedVersion: 2
+  m_Radius: 0.47
+  m_Height: 3.93
+  m_Direction: 2
+  m_Center: {x: 0, y: 0.12, z: 0}
 --- !u!114 &3081960251197608752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -168,10 +170,14 @@ MonoBehaviour:
   airMultiplier: 2
   rotationSpeed: 10
   cameraRotationPlayerSmoothFactor: 80
-  playerHeight: 2.3
+  playerHeight: 1
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64
+  groundRaySampleOffset: 1.35
+  slopeAlignSpeed: 12
+  airAlignSpeed: 4
+  minWalkableNormalY: 0.2
 --- !u!1 &4339329850110374778
 GameObject:
   m_ObjectHideFlags: 0

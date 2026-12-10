@@ -14,14 +14,14 @@ namespace Com.IsartDigital
         [SerializeField] private Rigidbody rb;
         [SerializeField] private GameObject skateVisual;
         [SerializeField] private GameObject deck;
-
-        private const float FORCE_MULTIPLIER = 10f;
+        private Vector3 groundNormal = Vector3.up;
 
         [Header("Movement")]
         [SerializeField] private float minSpeed = 10f;
         [SerializeField] private float maxSpeed = 200f;
         [SerializeField] private float groundDrag;
         [SerializeField] private float maxDeckTiltAngle = 15f;
+        private const float FORCE_MULTIPLIER = 10f;
         private Vector2 currentStickDirection;
         private float currentMoveSpeed;
         private Vector3 currentMoveDirection;
@@ -37,11 +37,17 @@ namespace Com.IsartDigital
         [Header("Ground Check")]
         [SerializeField] private float playerHeight;
         [SerializeField] private LayerMask whatIsGround;
+        [SerializeField] private float groundRaySampleOffset = 1.35f;
+        [SerializeField] private float slopeAlignSpeed = 12f;
+        [SerializeField] private float airAlignSpeed = 4f;
+        [SerializeField] private float minWalkableNormalY = 0.2f;
         private const float GROUND_RAY_OFFSET = 0.3f;
+        private const float GROUND_RAY_START_HEIGHT = 0.25f;
         private const float HALF_HEIGHT_MULTIPLIER = 0.5f;
+        private static readonly float[] groundRaySigns = { -1f, 0f, 1f };
         private bool isGrounded;
-
-
+        private Vector3 collisionNormalSum;
+        private int collisionNormalCount;
 
         protected virtual void Start()
         {
@@ -64,13 +70,6 @@ namespace Com.IsartDigital
 
         protected virtual void Update()
         {
-            // Ground check
-            float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET;
-            isGrounded = Physics.Raycast(transform.position, Vector3.down, lRayLength, whatIsGround);
-            Debug.DrawLine(transform.position, transform.position + Vector3.down * lRayLength);
-
-            SpeedControl();
-
             // Handle drag
             if (isGrounded) rb.linearDamping = groundDrag;
             else rb.linearDamping = 0f;
@@ -88,7 +87,78 @@ namespace Com.IsartDigital
 
         private void FixedUpdate()
         {
+            UpdateGroundCheck();
             TryMove();
+            SpeedControl();
+        }
+
+        private void UpdateGroundCheck()
+        {
+            float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET + GROUND_RAY_START_HEIGHT;
+            Vector3 lRayUp = isGrounded ? transform.up : Vector3.up;
+            Vector3 lRayDown = -lRayUp;
+
+            Vector3 lNormalSum = Vector3.zero;
+            int lHitCount = 0;
+
+            // Sample back, center and front of the board to smoothly anticipate and match ramp angles
+            for (int lIndex = 0; lIndex < groundRaySigns.Length; lIndex++)
+            {
+                Vector3 lOrigin = transform.position
+                    + transform.forward * (groundRaySigns[lIndex] * groundRaySampleOffset)
+                    + lRayUp * GROUND_RAY_START_HEIGHT;
+
+                bool lDidHit = Physics.Raycast(lOrigin, lRayDown, out RaycastHit lHit, lRayLength, whatIsGround);
+                Debug.DrawRay(lOrigin, lRayDown * lRayLength, lDidHit ? Color.green : Color.red);
+
+                if (lDidHit)
+                {
+                    lNormalSum += lHit.normal;
+                    lHitCount++;
+                }
+            }
+
+            // Fallback straight down if local -up missed the surface
+            if (lHitCount == 0 && lRayUp != Vector3.up)
+            {
+                Vector3 lFallbackOrigin = transform.position + Vector3.up * GROUND_RAY_START_HEIGHT;
+                if (Physics.Raycast(lFallbackOrigin, Vector3.down, out RaycastHit lFallbackHit, lRayLength, whatIsGround))
+                {
+                    lNormalSum = lFallbackHit.normal;
+                    lHitCount = 1;
+                }
+            }
+
+            // Also include real physical contact normals (e.g. when the nose of the capsule hits a ramp before the wheels)
+            if (collisionNormalCount > 0)
+            {
+                lNormalSum += (collisionNormalSum / collisionNormalCount).normalized;
+                lHitCount++;
+                collisionNormalSum = Vector3.zero;
+                collisionNormalCount = 0;
+            }
+
+            isGrounded = lHitCount > 0;
+            Vector3 lTargetNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
+            float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
+            float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
+            groundNormal = Vector3.Slerp(groundNormal, lTargetNormal, lAlignFactor).normalized;
+            Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
+        }
+
+        private void OnCollisionStay(Collision pCollision)
+        {
+            if (((1 << pCollision.gameObject.layer) & whatIsGround.value) == 0) return;
+
+            int lContactCount = pCollision.contactCount;
+            for (int lIndex = 0; lIndex < lContactCount; lIndex++)
+            {
+                Vector3 lContactNormal = pCollision.GetContact(lIndex).normal;
+                if (lContactNormal.y < minWalkableNormalY) continue;
+
+                collisionNormalSum += lContactNormal;
+                collisionNormalCount++;
+            }
         }
 
         private void SpeedControl()
@@ -126,23 +196,39 @@ namespace Com.IsartDigital
             targetMoveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
             currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationPlayerSmoothFactor));
 
-            // Rotate the player smoothly towards the movement direction
-            if (targetMoveDirection != Vector3.zero)
+            // Project forward directions onto the current ramp plane
+            Vector3 lSlopeCamForward = Vector3.ProjectOnPlane(lCamForward, groundNormal);
+            if (lSlopeCamForward.sqrMagnitude < 0.001f)
+                lSlopeCamForward = Vector3.ProjectOnPlane(transform.forward, groundNormal);
+
+            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
+            if (lSlopeMoveDirection.sqrMagnitude < 0.001f)
+                lSlopeMoveDirection = lSlopeCamForward;
+
+            float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
+
+            // Rotate the player smoothly towards camera forward aligned with the ramp normal
+            if (lSlopeCamForward.sqrMagnitude > 0.001f)
             {
-                Quaternion lTargetRotation = Quaternion.LookRotation(lCamForward.normalized * 0.2f, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, Time.fixedDeltaTime * rotationSpeed);
+                Quaternion lTargetRotation = Quaternion.LookRotation(lSlopeCamForward.normalized, groundNormal);
+                rb.MoveRotation(Quaternion.Slerp(rb.rotation, lTargetRotation, lRotationFactor));
             }
 
-            // Rotate Visual
-            if (targetMoveDirection != Vector3.zero)
+            // Rotate visual locally around the ramp normal so it inherits the exact ramp alignment
+            if (skateVisual != null && lSlopeCamForward.sqrMagnitude > 0.001f && lSlopeMoveDirection.sqrMagnitude > 0.001f)
             {
-                Quaternion lTargetRotation = Quaternion.LookRotation(currentMoveDirection.normalized * 0.2f, Vector3.up);
-                skateVisual.transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, Time.fixedDeltaTime * rotationSpeed);
+                float lLocalYaw = Vector3.SignedAngle(lSlopeCamForward.normalized, lSlopeMoveDirection.normalized, groundNormal);
+                Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
+                skateVisual.transform.localRotation = Quaternion.Slerp(
+                    skateVisual.transform.localRotation,
+                    lTargetVisualLocalRotation,
+                    lRotationFactor
+                );
             }
 
-            // Apply movement force on ground
+            // Apply movement force along the ramp on ground
             if (isGrounded)
-                rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER, ForceMode.Force);
+                rb.AddForce(lSlopeMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER, ForceMode.Force);
 
             // Apply movement force in air
             else if (!isGrounded)
