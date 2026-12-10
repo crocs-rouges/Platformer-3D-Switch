@@ -324,7 +324,12 @@ namespace Com.IsartDigital
         #region Gravity
         private void ApplyGravity()
         {
-            rb.AddForce(Vector3.down * gravityForce * gravityMultiply, ForceMode.Force);
+            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
+            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
+
+            if (lAngleDot > -GROUND_ANGLE_THRESHOLD || (lAngleDot < GROUND_ANGLE_THRESHOLD))
+                rb.AddForce(Vector3.down * gravityForce, ForceMode.Force);
+            else rb.AddForce(Vector3.down * gravityForce * gravityMultiply, ForceMode.Force);
         }
         #endregion
         #region Jump

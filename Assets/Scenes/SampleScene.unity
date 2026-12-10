@@ -528,8 +528,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.20728606, y: -0.0006508045, z: 0.00006308532, w: 0.9782802}
-  m_LocalPosition: {x: 53, y: 27.469727, z: 27.889442}
+  m_LocalRotation: {x: 0.15207651, y: -0.024534432, z: 0.0037762108, w: 0.98805696}
+  m_LocalPosition: {x: 53, y: 27.706352, z: 21.431501}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -628,7 +628,7 @@ MonoBehaviour:
     DefaultMode: 2
   DefaultBlend:
     Style: 1
-    Time: 2
+    Time: 0.2
     CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -649,9 +649,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.CameraController
   cinemachineOrbitalFollow: {fileID: 1294403890}
+  cinemachineTuckCamera: {fileID: 364210586}
   zoomSmoothFactor: 2
   minZoom: 5
   maxZoom: 15
+  fovSmoothFactor: 6
+  minFov: 60
+  maxFov: 120
 --- !u!1 &364210581
 GameObject:
   m_ObjectHideFlags: 0
@@ -672,7 +676,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &364210582
 Transform:
   m_ObjectHideFlags: 0
@@ -681,7 +685,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 364210581}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.20728606, y: -0.00065080426, z: 0.0000630844, w: 0.9782802}
+  m_LocalRotation: {x: 0.20728576, y: -0.0018004305, z: 0.00017452345, w: 0.9782788}
   m_LocalPosition: {x: 53, y: 27.469727, z: 27.889442}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -814,9 +818,9 @@ MonoBehaviour:
   TargetOffset: {x: 0, y: 0, z: 0}
   TrackerSettings:
     BindingMode: 3
-    PositionDamping: {x: 1, y: 1, z: 1}
+    PositionDamping: {x: 0, y: 0, z: 0}
     AngularDampingMode: 0
-    RotationDamping: {x: 1, y: 1, z: 1}
+    RotationDamping: {x: 0, y: 0, z: 0}
     QuaternionDamping: 1
   OrbitStyle: 0
   Radius: 4.8
@@ -834,7 +838,7 @@ MonoBehaviour:
   RecenteringTarget: 2
   HorizontalAxis:
     Value: 0
-    Center: -0
+    Center: 0
     Range: {x: -180, y: 180}
     Wrap: 1
     Recentering:
@@ -886,9 +890,9 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
-    FieldOfView: 60.000004
+    FieldOfView: 80
     OrthographicSize: 5
-    NearClipPlane: 0.3
+    NearClipPlane: 0.01
     FarClipPlane: 1000
     Dutch: 0
     ModeOverride: 0
@@ -2218,7 +2222,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1294403886
 Transform:
   m_ObjectHideFlags: 0
@@ -2227,7 +2231,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1294403885}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15212329, y: 0.0000032652306, z: -0.00000050256665, w: 0.9883616}
+  m_LocalRotation: {x: 0.15207653, y: -0.024534436, z: 0.003776211, w: 0.98805696}
   m_LocalPosition: {x: 53, y: 27.706352, z: 21.431501}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2329,7 +2333,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
   Composition:
-    ScreenPosition: {x: 0, y: 0}
+    ScreenPosition: {x: 0.0363636, y: 0}
     DeadZone:
       Enabled: 0
       Size: {x: 0.2, y: 0.2}
@@ -2380,7 +2384,7 @@ MonoBehaviour:
   RecenteringTarget: 2
   HorizontalAxis:
     Value: 0
-    Center: 0
+    Center: -0
     Range: {x: -180, y: 180}
     Wrap: 1
     Recentering:
