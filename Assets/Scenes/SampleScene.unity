@@ -29169,10 +29169,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
-    - target: {fileID: 3591381064448927194, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 4253184085610127083, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_Camera
       value: 

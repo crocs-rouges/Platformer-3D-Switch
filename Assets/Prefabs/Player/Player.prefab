@@ -319,10 +319,11 @@ MonoBehaviour:
   gravityPullMultiply: 3
   downhillAcceleration: 80
   uphillDecceleration: 30
+  wallRecoveryAcceleration: 25
   minSpeed: 10
   maxSpeed: 200
   groundDrag: 10
-  maxDeckTiltAngle: 15
+  skateVisualRotationAmplitude: 0.8
   jumpForce: 10
   jumpCooldown: 0.3
   airMultiplier: 0.2
@@ -336,8 +337,9 @@ MonoBehaviour:
   slopeAlignSpeed: 50
   airAlignSpeed: 4
   minWalkableNormalY: 0.2
-  speedText: {fileID: 927859274006627782}
-  valueSlider: {fileID: 44096824196834031}
+  speedText: {fileID: 0}
+  valueSlider: {fileID: 0}
+  maxDeckTiltAngle: 15
 --- !u!1 &3591381064448927194
 GameObject:
   m_ObjectHideFlags: 0
@@ -356,7 +358,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6826569906166300483
 RectTransform:
   m_ObjectHideFlags: 0

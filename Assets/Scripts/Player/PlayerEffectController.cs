@@ -36,5 +36,10 @@ namespace Com.IsartDigital
             lTiltAngle = Mathf.Clamp(lTiltAngle, -maxDeckTiltAngle, maxDeckTiltAngle);
             deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
         }
+
+        protected override void FixedUpdate()
+        {
+            base.FixedUpdate();
+        }
     }
 }

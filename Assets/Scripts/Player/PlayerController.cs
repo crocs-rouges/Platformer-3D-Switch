@@ -33,6 +33,10 @@ namespace Com.IsartDigital
         [SerializeField] protected float minSpeed = 10f;
         [SerializeField] protected float maxSpeed = 200f;
         [SerializeField] protected float groundDrag;
+        /// <summary>
+        /// 1 is skate looking in move Direction
+        /// </summary>
+        [SerializeField] protected float skateVisualRotationAmplitude = 0.4f;
         private const float FORCE_MULTIPLIER = 10f;
         protected Vector2 currentStickDirection;
         protected float currentMoveSpeed;
@@ -40,29 +44,29 @@ namespace Com.IsartDigital
         protected Vector3 targetMoveDirection;
 
         [Header("Tuck")]
-        private bool isTuck = false;
+        protected bool isTuck = false;
         // Add Camera Option
 
         [Header("Jump")]
-        [SerializeField] private float jumpForce;
-        [SerializeField] private float jumpCooldown;
-        [SerializeField] private float airMultiplier;
-        [SerializeField] private float rotationSpeed = 10f;
-        [SerializeField] private float cameraRotationPlayerSmoothFactor = 80f;
+        [SerializeField] protected float jumpForce;
+        [SerializeField] protected float jumpCooldown;
+        [SerializeField] protected float airMultiplier;
+        [SerializeField] protected float rotationSpeed = 10f;
+        [SerializeField] protected float cameraRotationPlayerSmoothFactor = 80f;
 
         [Header("Ground Check")]
-        [SerializeField] private float playerHeight;
-        [SerializeField] private LayerMask whatIsGround;
-        [SerializeField] private float groundRaySampleOffset = 1.35f;
-        [SerializeField] private float slopeAlignSpeed = 12f;
-        [SerializeField] private float airAlignSpeed = 4f;
-        [SerializeField] private float minWalkableNormalY = 0.2f;
+        [SerializeField] protected float playerHeight;
+        [SerializeField] protected LayerMask whatIsGround;
+        [SerializeField] protected float groundRaySampleOffset = 1.35f;
+        [SerializeField] protected float slopeAlignSpeed = 12f;
+        [SerializeField] protected float airAlignSpeed = 4f;
+        [SerializeField] protected float minWalkableNormalY = 0.2f;
         private const float GROUND_RAY_OFFSET = 0.3f;
         private const float GROUND_RAY_START_HEIGHT = 0.25f;
         private const float HALF_HEIGHT_MULTIPLIER = 0.5f;
         private static readonly float[] groundRaySigns = { -1f, 0f, 1f };
         protected bool isGrounded;
-        private bool isBlockedByWall;
+        protected bool isBlockedByWall;
         private Vector3 collisionNormalSum;
         private int collisionNormalCount;
 
@@ -107,7 +111,7 @@ namespace Com.IsartDigital
             else rb.linearDamping = 0f;
         }
 
-        private void FixedUpdate()
+        protected virtual void FixedUpdate()
         {
             UpdateGroundCheck();
             UpdateCurrentMoveSpeed();
@@ -264,6 +268,7 @@ namespace Com.IsartDigital
             if (skateVisual != null && lSlopeCamForward.sqrMagnitude > 0.001f && lSlopeMoveDirection.sqrMagnitude > 0.001f)
             {
                 float lLocalYaw = Vector3.SignedAngle(lSlopeCamForward.normalized, lSlopeMoveDirection.normalized, groundNormal);
+                lLocalYaw *= skateVisualRotationAmplitude;
                 Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
                 skateVisual.transform.localRotation = Quaternion.Slerp(
                     skateVisual.transform.localRotation,
