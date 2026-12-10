@@ -37,6 +37,10 @@ namespace Com.IsartDigital
         private Vector3 currentMoveDirection;
         private Vector3 targetMoveDirection;
 
+        [Header("Tuck")]
+        private bool isTuck = false;
+        // Add Camera Option
+
         [Header("Jump")]
         [SerializeField] private float jumpForce;
         [SerializeField] private float jumpCooldown;
@@ -74,6 +78,7 @@ namespace Com.IsartDigital
             // Receive Inputs
             InputManager.OnPlayerMovement += SetMovementDirection;
             InputManager.OnPlayerJump += TryJump;
+            InputManager.OnPlayerTuck += TryTuck;
         }
 
         private void SetMovementDirection(Vector2 pDirection) => currentStickDirection = pDirection;
@@ -289,6 +294,33 @@ namespace Com.IsartDigital
         protected virtual void WallJump()
         {
 
+        }
+        #endregion
+        #region Tuck
+        private void TryTuck()
+        {
+            isTuck = !isTuck;
+            if (isTuck)
+            {
+                gravityMultiply = gravityPullMultiply;
+                Tuck();
+                // Update Camera
+            }
+            else
+            {
+                gravityMultiply = 1f;
+                // Reset Visual & Camera
+                skateVisual.transform.localScale = Vector3.one;
+            }
+        }
+
+        protected virtual void Tuck()
+        {
+            if (!isTuck) return;
+
+            // Squash for Tuck
+            Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
+            skateVisual.transform.localScale = lSquash;
         }
         #endregion
     }
