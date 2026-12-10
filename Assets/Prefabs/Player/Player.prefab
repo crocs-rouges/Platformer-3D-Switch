@@ -188,6 +188,7 @@ Transform:
   m_Children:
   - {fileID: 523218443778167788}
   - {fileID: 4737045849402198497}
+  - {fileID: 6011356496116946983}
   - {fileID: 6826569906166300483}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -689,6 +690,37 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &8133061422286724657
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6011356496116946983}
+  m_Layer: 0
+  m_Name: Player Camera Tuck Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6011356496116946983
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8133061422286724657}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.056054387, y: -0, z: -0, w: 0.99842775}
+  m_LocalPosition: {x: 0, y: 1.51, z: 4.985046}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6643793408833650921}
+  m_LocalEulerAnglesHint: {x: 6.427, y: 0, z: 0}
 --- !u!1 &8266296086415291386
 GameObject:
   m_ObjectHideFlags: 0

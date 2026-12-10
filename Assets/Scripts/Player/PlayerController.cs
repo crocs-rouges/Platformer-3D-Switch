@@ -33,10 +33,12 @@ namespace Com.IsartDigital
         [SerializeField] protected float minSpeed = 10f;
         [SerializeField] protected float maxSpeed = 200f;
         [SerializeField] protected float groundDrag;
+        [SerializeField] protected float minSkateRotationAmplitude = 0.2f;
+        [SerializeField] protected float maxSkateRotationAmplitude = 0.9f;
         /// <summary>
         /// 1 is skate looking in move Direction
         /// </summary>
-        [SerializeField] protected float skateVisualRotationAmplitude = 0.4f;
+        protected float skateVisualRotationAmplitude = 0.4f;
         private const float FORCE_MULTIPLIER = 10f;
         protected Vector2 currentStickDirection;
         protected float currentMoveSpeed;
@@ -76,11 +78,11 @@ namespace Com.IsartDigital
             {
                 if (rb == null) return 0f;
 
-                Vector3 lPlanarVel = isGrounded
+                Vector3 lActualSpeed = isGrounded
                     ? Vector3.ProjectOnPlane(rb.linearVelocity, groundNormal)
                     : new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-                return lPlanarVel.sqrMagnitude < MIN_SPEED_EPSILON_SQR ? 0f : lPlanarVel.magnitude;
+                return lActualSpeed.sqrMagnitude < MIN_SPEED_EPSILON_SQR ? 0f : lActualSpeed.magnitude;
             }
         }
 
@@ -268,6 +270,9 @@ namespace Com.IsartDigital
             if (skateVisual != null && lSlopeCamForward.sqrMagnitude > 0.001f && lSlopeMoveDirection.sqrMagnitude > 0.001f)
             {
                 float lLocalYaw = Vector3.SignedAngle(lSlopeCamForward.normalized, lSlopeMoveDirection.normalized, groundNormal);
+
+                skateVisualRotationAmplitude = Mathf.InverseLerp(minSpeed, 60f, currentMoveSpeed);
+                skateVisualRotationAmplitude = Mathf.Clamp(skateVisualRotationAmplitude, minSkateRotationAmplitude, maxSkateRotationAmplitude);
                 lLocalYaw *= skateVisualRotationAmplitude;
                 Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
                 skateVisual.transform.localRotation = Quaternion.Slerp(
