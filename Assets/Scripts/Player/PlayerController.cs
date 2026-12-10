@@ -84,7 +84,7 @@ namespace Com.IsartDigital
             CameraController.OnCameraZoomChangeFactor?.Invoke(lSpeedValue);
 
             // Tilt Deck
-            float lTiltAngle = currentStickDirection.x * currentMoveSpeed;
+            float lTiltAngle = -currentStickDirection.x * currentMoveSpeed;
             lTiltAngle = Mathf.Clamp(lTiltAngle, -maxDeckTiltAngle, maxDeckTiltAngle);
             deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
         }

@@ -161,16 +161,16 @@ MonoBehaviour:
   rb: {fileID: 5252637386499675997}
   skateVisual: {fileID: 4339329850110374778}
   deck: {fileID: 3049140594052261163}
-  gravityForce: 9.8
+  gravityForce: 30
   gravityMultiply: 1
   gravityPullMultiply: 3
   minSpeed: 10
   maxSpeed: 200
-  groundDrag: 10
+  groundDrag: 1
   maxDeckTiltAngle: 15
-  jumpForce: 5
-  jumpCooldown: 0
-  airMultiplier: 2
+  jumpForce: 10
+  jumpCooldown: 0.3
+  airMultiplier: 0.2
   rotationSpeed: 10
   cameraRotationPlayerSmoothFactor: 50
   playerHeight: 1.5
@@ -178,7 +178,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   groundRaySampleOffset: 1.35
-  slopeAlignSpeed: 12
+  slopeAlignSpeed: 50
   airAlignSpeed: 4
   minWalkableNormalY: 0.2
 --- !u!1 &4339329850110374778
