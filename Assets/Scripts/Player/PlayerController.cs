@@ -16,6 +16,11 @@ namespace Com.IsartDigital
         [SerializeField] private GameObject deck;
         private Vector3 groundNormal = Vector3.up;
 
+        [Header("Gravity")]
+        [SerializeField] private float gravityForce = 9.8f;
+        [SerializeField] private float gravityMultiply = 1f;
+        [SerializeField] private float gravityPullMultiply = 3f;
+
         [Header("Movement")]
         [SerializeField] private float minSpeed = 10f;
         [SerializeField] private float maxSpeed = 200f;
@@ -56,7 +61,7 @@ namespace Com.IsartDigital
 
             rb.freezeRotation = true;
 
-            currentMoveSpeed = minSpeed;
+            currentMoveSpeed = 30f;
 
             if (cameraOrientation == null && Camera.main != null)
                 cameraOrientation = Camera.main.transform;
@@ -89,6 +94,7 @@ namespace Com.IsartDigital
         {
             UpdateGroundCheck();
             TryMove();
+            ApplyGravity();
             SpeedControl();
         }
 
@@ -230,6 +236,12 @@ namespace Com.IsartDigital
             // Apply movement force in air
             else if (!isGrounded)
                 rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
+        }
+        #endregion
+        #region Gravity
+        private void ApplyGravity()
+        {
+            rb.AddForce(Vector3.down * gravityForce * gravityMultiply, ForceMode.Force);
         }
         #endregion
         #region Jump

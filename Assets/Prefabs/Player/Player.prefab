@@ -117,7 +117,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 1
   m_Constraints: 112
@@ -161,6 +161,9 @@ MonoBehaviour:
   rb: {fileID: 5252637386499675997}
   skateVisual: {fileID: 4339329850110374778}
   deck: {fileID: 3049140594052261163}
+  gravityForce: 9.8
+  gravityMultiply: 1
+  gravityPullMultiply: 3
   minSpeed: 10
   maxSpeed: 200
   groundDrag: 10
@@ -169,8 +172,8 @@ MonoBehaviour:
   jumpCooldown: 0
   airMultiplier: 2
   rotationSpeed: 10
-  cameraRotationPlayerSmoothFactor: 80
-  playerHeight: 1
+  cameraRotationPlayerSmoothFactor: 50
+  playerHeight: 1.5
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64
