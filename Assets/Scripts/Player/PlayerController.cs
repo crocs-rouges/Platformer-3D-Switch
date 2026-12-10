@@ -101,7 +101,6 @@ namespace Com.IsartDigital
             Vector3 lNormalSum = Vector3.zero;
             int lHitCount = 0;
 
-            // Sample back, center and front of the board to smoothly anticipate and match ramp angles
             for (int lIndex = 0; lIndex < groundRaySigns.Length; lIndex++)
             {
                 Vector3 lOrigin = transform.position
@@ -118,7 +117,6 @@ namespace Com.IsartDigital
                 }
             }
 
-            // Fallback straight down if local -up missed the surface
             if (lHitCount == 0 && lRayUp != Vector3.up)
             {
                 Vector3 lFallbackOrigin = transform.position + Vector3.up * GROUND_RAY_START_HEIGHT;
@@ -129,7 +127,6 @@ namespace Com.IsartDigital
                 }
             }
 
-            // Also include real physical contact normals (e.g. when the nose of the capsule hits a ramp before the wheels)
             if (collisionNormalCount > 0)
             {
                 lNormalSum += (collisionNormalSum / collisionNormalCount).normalized;
@@ -207,14 +204,14 @@ namespace Com.IsartDigital
 
             float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
 
-            // Rotate the player smoothly towards camera forward aligned with the ramp normal
+            // Rotate player smoothly
             if (lSlopeCamForward.sqrMagnitude > 0.001f)
             {
                 Quaternion lTargetRotation = Quaternion.LookRotation(lSlopeCamForward.normalized, groundNormal);
                 rb.MoveRotation(Quaternion.Slerp(rb.rotation, lTargetRotation, lRotationFactor));
             }
 
-            // Rotate visual locally around the ramp normal so it inherits the exact ramp alignment
+            // Rotate visual locally around ramp normal
             if (skateVisual != null && lSlopeCamForward.sqrMagnitude > 0.001f && lSlopeMoveDirection.sqrMagnitude > 0.001f)
             {
                 float lLocalYaw = Vector3.SignedAngle(lSlopeCamForward.normalized, lSlopeMoveDirection.normalized, groundNormal);
