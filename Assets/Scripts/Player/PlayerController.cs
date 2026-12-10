@@ -10,39 +10,37 @@ namespace Com.IsartDigital
     [RequireComponent(typeof(Rigidbody))]
     public class PlayerController : MonoBehaviour
     {
+        [SerializeField] private Transform cameraOrientation;
+        [SerializeField] private Rigidbody rb;
+        [SerializeField] private GameObject skateVisual;
+        [SerializeField] private GameObject deck;
 
-        #region Constants
         private const float FORCE_MULTIPLIER = 10f;
-        private const float GROUND_RAY_OFFSET = 0.3f;
-        private const float HALF_HEIGHT_MULTIPLIER = 0.5f;
-        #endregion Constants
 
-        #region Serialized Fields
         [Header("Movement")]
-        [SerializeField] private float walkSpeed = 10f;
         [SerializeField] private float minSpeed = 10f;
         [SerializeField] private float maxSpeed = 200f;
         [SerializeField] private float groundDrag;
+        [SerializeField] private float maxDeckTiltAngle = 15f;
+        private Vector2 currentStickDirection;
+        private float currentMoveSpeed;
+        private Vector3 currentMoveDirection;
+        private Vector3 targetMoveDirection;
+
+        [Header("Jump")]
         [SerializeField] private float jumpForce;
         [SerializeField] private float jumpCooldown;
         [SerializeField] private float airMultiplier;
         [SerializeField] private float rotationSpeed = 10f;
         [SerializeField] private float cameraRotationPlayerSmoothFactor = 80f;
-        private Vector2 currentStickDirection;
 
         [Header("Ground Check")]
         [SerializeField] private float playerHeight;
-        [SerializeField] private Transform cameraOrientation;
         [SerializeField] private LayerMask whatIsGround;
-        [SerializeField] private Rigidbody rb;
-        #endregion Serialized Fields
-
-        #region Private Variables
-        private float currentMoveSpeed;
+        private const float GROUND_RAY_OFFSET = 0.3f;
+        private const float HALF_HEIGHT_MULTIPLIER = 0.5f;
         private bool isGrounded;
-        private Vector3 currentMoveDirection;
-        private Vector3 targetMoveDirection;
-        #endregion
+
 
 
         protected virtual void Start()
@@ -52,7 +50,7 @@ namespace Com.IsartDigital
 
             rb.freezeRotation = true;
 
-            currentMoveSpeed = walkSpeed;
+            currentMoveSpeed = minSpeed;
 
             if (cameraOrientation == null && Camera.main != null)
                 cameraOrientation = Camera.main.transform;
@@ -80,6 +78,11 @@ namespace Com.IsartDigital
             // Send Speed to Camera
             float lSpeedValue = Mathf.InverseLerp(minSpeed, maxSpeed, currentMoveSpeed);
             CameraController.OnCameraZoomChangeFactor?.Invoke(lSpeedValue);
+
+            // Tilt Deck
+            float lTiltAngle = currentStickDirection.x * currentMoveSpeed;
+            lTiltAngle = Mathf.Clamp(lTiltAngle, -maxDeckTiltAngle, maxDeckTiltAngle);
+            deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
         }
 
 
@@ -119,14 +122,22 @@ namespace Com.IsartDigital
             lCamRight.Normalize();
 
             // Calculate movement direction relative to camera
+            currentStickDirection.y = 1;
             targetMoveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
             currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationPlayerSmoothFactor));
 
             // Rotate the player smoothly towards the movement direction
             if (targetMoveDirection != Vector3.zero)
             {
-                Quaternion lTargetRotation = Quaternion.LookRotation(targetMoveDirection.normalized, Vector3.up);
+                Quaternion lTargetRotation = Quaternion.LookRotation(lCamForward.normalized * 0.2f, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, Time.fixedDeltaTime * rotationSpeed);
+            }
+
+            // Rotate Visual
+            if (targetMoveDirection != Vector3.zero)
+            {
+                Quaternion lTargetRotation = Quaternion.LookRotation(currentMoveDirection.normalized * 0.2f, Vector3.up);
+                skateVisual.transform.rotation = Quaternion.Slerp(transform.rotation, lTargetRotation, Time.fixedDeltaTime * rotationSpeed);
             }
 
             // Apply movement force on ground
