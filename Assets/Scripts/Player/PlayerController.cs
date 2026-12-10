@@ -1,5 +1,4 @@
 using UnityEngine;
-using Com.IsartDigital.CameraBehaviour;
 using Com.IsartDigital.Input;
 using Com.IsartDigital.Utils;
 
@@ -47,7 +46,6 @@ namespace Com.IsartDigital
 
         [Header("Tuck")]
         protected bool isTuck = false;
-        // Add Camera Option
 
         [Header("Jump")]
         [SerializeField] protected float jumpForce;
@@ -55,6 +53,8 @@ namespace Com.IsartDigital
         [SerializeField] protected float airMultiplier;
         [SerializeField] protected float rotationSpeed = 10f;
         [SerializeField] protected float cameraRotationPlayerSmoothFactor = 80f;
+        [SerializeField] private float jumpCoyoteTime = 0.3f;
+        private float coyoteTimeTimer;
 
         [Header("Ground Check")]
         [SerializeField] protected float playerHeight;
@@ -85,7 +85,7 @@ namespace Com.IsartDigital
                 return lActualSpeed.sqrMagnitude < MIN_SPEED_EPSILON_SQR ? 0f : lActualSpeed.magnitude;
             }
         }
-
+        #region MonoBehaviour
         protected virtual void Start()
         {
             rb ??= GetComponent<Rigidbody>();
@@ -111,6 +111,9 @@ namespace Com.IsartDigital
             // Handle drag
             if (isGrounded) rb.linearDamping = groundDrag;
             else rb.linearDamping = 0f;
+
+            if (isGrounded) return;
+            coyoteTimeTimer -= Time.deltaTime;
         }
 
         protected virtual void FixedUpdate()
@@ -121,6 +124,7 @@ namespace Com.IsartDigital
             ApplyGravity();
             SpeedControl();
         }
+        #endregion
 
         private void UpdateGroundCheck()
         {
@@ -166,6 +170,7 @@ namespace Com.IsartDigital
             }
 
             isGrounded = lHitCount > 0;
+            if (isGrounded) coyoteTimeTimer = jumpCoyoteTime;
             Vector3 lTargetNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
             float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
             float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
@@ -335,7 +340,7 @@ namespace Com.IsartDigital
         #region Jump
         private void TryJump()
         {
-            if (!isGrounded) return;
+            if (!isGrounded && coyoteTimeTimer <= 0) return;
             Jump();
         }
         protected virtual void Jump()
