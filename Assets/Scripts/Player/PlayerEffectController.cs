@@ -18,6 +18,9 @@ namespace Com.IsartDigital
         [Header("Visual")]
         [SerializeField] private float maxDeckTiltAngle = 15f;
 
+        [Header("Animation")]
+        [SerializeField] private Animator visualAnimator;
+
         protected override void Update()
         {
             base.Update();
@@ -40,6 +43,12 @@ namespace Com.IsartDigital
         protected override void FixedUpdate()
         {
             base.FixedUpdate();
+        }
+
+        protected override void Jump()
+        {
+            base.Jump();
+            visualAnimator.Play("KickFlip");
         }
     }
 }

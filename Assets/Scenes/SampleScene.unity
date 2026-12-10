@@ -237,10 +237,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player No Camera
       objectReference: {fileID: 0}
-    - target: {fileID: 3556476290663859458, guid: 9b2751bd466d75948a8243b0202c05ca, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 6643793408833650921, guid: 9b2751bd466d75948a8243b0202c05ca, type: 3}
       propertyPath: m_LocalPosition.x
       value: 55
@@ -594,7 +590,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15207651, y: -0.024534432, z: 0.0037762108, w: 0.98805696}
+  m_LocalRotation: {x: 0.15263836, y: 0.013317737, z: -0.0020570916, w: 0.98819023}
   m_LocalPosition: {x: 53, y: 27.706352, z: 21.431501}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2298,7 +2294,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1294403885}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15207653, y: -0.024534436, z: 0.003776211, w: 0.98805696}
+  m_LocalRotation: {x: 0.15263836, y: 0.013317737, z: -0.0020570909, w: 0.9881903}
   m_LocalPosition: {x: 53, y: 27.706352, z: 21.431501}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -2400,13 +2396,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
   Composition:
-    ScreenPosition: {x: 0.0363636, y: 0}
+    ScreenPosition: {x: -0.020095699, y: -0.0011324733}
     DeadZone:
-      Enabled: 0
-      Size: {x: 0.2, y: 0.2}
+      Enabled: 1
+      Size: {x: 0.2, y: 0.89988655}
     HardLimits:
       Enabled: 0
-      Size: {x: 0.8, y: 0.8}
+      Size: {x: 0.8, y: 0.9768967}
       Offset: {x: 0, y: 0}
   CenterOnActivate: 1
   TargetOffset: {x: 0, y: 0, z: 0}
@@ -29752,10 +29748,6 @@ PrefabInstance:
     - target: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_Name
       value: Player
-      objectReference: {fileID: 0}
-    - target: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4253184085610127083, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_Camera

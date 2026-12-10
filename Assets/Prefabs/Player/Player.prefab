@@ -342,6 +342,7 @@ MonoBehaviour:
   speedText: {fileID: 0}
   valueSlider: {fileID: 0}
   maxDeckTiltAngle: 15
+  visualAnimator: {fileID: 3554086572615237563}
 --- !u!1 &3591381064448927194
 GameObject:
   m_ObjectHideFlags: 0
@@ -453,6 +454,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 523218443778167788}
+  - component: {fileID: 3554086572615237563}
   m_Layer: 0
   m_Name: Visuals
   m_TagString: Untagged
@@ -477,6 +479,28 @@ Transform:
   - {fileID: 8270108817924048079}
   m_Father: {fileID: 6643793408833650921}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &3554086572615237563
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4339329850110374778}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c38c0bf15429268418849d4231e1f4ba, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &4747862106459383742
 GameObject:
   m_ObjectHideFlags: 0
