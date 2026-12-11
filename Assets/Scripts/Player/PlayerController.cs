@@ -412,7 +412,6 @@ namespace Com.IsartDigital
         {
 
             Vector3 lDashDirection = new Vector3(pDashDirection, 0, 1);
-            Debug.LogError($"Dash Direction {lDashDirection}");
             lDashDirection = transform.rotation * lDashDirection;
 
             rb.AddForce(lDashDirection * dashForce, ForceMode.Impulse);

@@ -19,6 +19,7 @@ namespace Com.IsartDigital
 
         [Header("Animation")]
         [SerializeField] private Animator visualAnimator;
+        private static readonly int dashSpeedHash = Animator.StringToHash("DashSpeed");
 
         protected override void Update()
         {
@@ -48,6 +49,22 @@ namespace Com.IsartDigital
         {
             base.Jump();
             visualAnimator.Play("KickFlip");
+        }
+
+        protected override void Dash(float pDashDirection)
+        {
+            base.Dash(pDashDirection);
+            PlayDashAnimation(pDashDirection);
+        }
+
+        private void PlayDashAnimation(float pDashDirection)
+        {
+            bool lIsReverse = pDashDirection < 0f;
+            float lSpeed = lIsReverse ? -1f : 1f;
+            float lStartTime = lIsReverse ? 1f : 0f;
+
+            visualAnimator.SetFloat(dashSpeedHash, lSpeed);
+            visualAnimator.Play("Dash", 0, lStartTime);
         }
     }
 }
