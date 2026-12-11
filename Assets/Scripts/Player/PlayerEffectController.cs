@@ -45,15 +45,13 @@ namespace Com.IsartDigital
             base.FixedUpdate();
         }
 
-        protected override void Jump()
+        protected void Jump()
         {
-            base.Jump();
             visualAnimator.Play("KickFlip");
         }
 
-        protected override void Dash(float pDashDirection)
+        protected void Dash(float pDashDirection)
         {
-            base.Dash(pDashDirection);
             PlayDashAnimation(pDashDirection);
         }
 

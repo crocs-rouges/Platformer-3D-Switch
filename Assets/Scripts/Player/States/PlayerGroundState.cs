@@ -25,6 +25,9 @@ namespace Com.IsartDigital
             rb.linearDamping = player.groundDrag;
             player.numberOfDash = player.dashNumber;
             player.coyoteTimeTimer = player.jumpCoyoteTime;
+
+            player.jumpCoolDownTimer = player.jumpCooldown;
+            player.hasJump = false;
         }
         public void UpdateState()
         {
@@ -33,6 +36,7 @@ namespace Com.IsartDigital
                 player.stateMachineManager.ChangeState(player.airState);
                 return;
             }
+            TryJump();
 
             rotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, player.rotationSpeed) * Time.fixedDeltaTime);
 
@@ -43,6 +47,11 @@ namespace Com.IsartDigital
             RotateSkateVisuals();
             UpdateCurrentMoveSpeed();
             SpeedControl();
+        }
+
+        public void ExitState()
+        {
+
         }
 
         private void Move()
@@ -129,11 +138,31 @@ namespace Com.IsartDigital
             player.currentMoveSpeed = Mathf.Clamp(player.currentMoveSpeed, player.minSpeed, player.maxSpeed);
 
         }
-
-        public void ExitState()
+        #region Jump
+        public void TryJump()
         {
+            if (!player.HasJumpBuffer || player.coyoteTimeTimer <= 0
+                || player.jumpCoolDownTimer > 0) return;
+            if (player.hasJump)
+            {
+                player.airState.TryDash();
+                return;
+            }
 
+            Jump();
+
+            player.hasJump = true;
+            player.ConsumeJumpBuffer();
+
+            player.stateMachineManager.ChangeState(player.airState);
         }
 
+        private void Jump()
+        {
+            // Reset Y velocity before jumping
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            rb.AddForce(player.transform.up * player.jumpForce, ForceMode.Impulse);
+        }
+        #endregion
     }
 }

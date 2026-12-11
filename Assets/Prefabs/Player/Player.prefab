@@ -315,6 +315,8 @@ MonoBehaviour:
   rb: {fileID: 5252637386499675997}
   skateVisual: {fileID: 4339329850110374778}
   deck: {fileID: 3049140594052261163}
+  groundNormal: {x: 0, y: 1, z: 0}
+  isGrounded: 0
   gravityForce: 30
   gravityMultiply: 1
   gravityPullMultiply: 3
@@ -326,17 +328,28 @@ MonoBehaviour:
   groundDrag: 10
   minSkateRotationAmplitude: 0.2
   maxSkateRotationAmplitude: 0.9
+  skateVisualRotationAmplitude: 0.4
+  currentStickDirection: {x: 0, y: 0}
+  currentMoveSpeed: 0
+  currentMoveDirection: {x: 0, y: 0, z: 0}
+  targetMoveDirection: {x: 0, y: 0, z: 0}
   canMove: 1
+  isTuck: 0
   jumpForce: 25
-  jumpCooldown: 0.3
+  jumpCooldown: 0.1
   airMultiplier: 0.2
   rotationSpeed: 10
   cameraRotationPlayerSmoothFactor: 50
   jumpCoyoteTime: 0.3
+  coyoteTimeTimer: 0
+  jumpCoolDownTimer: 0
+  hasJump: 0
   dashNumber: 2
   dashForce: 50
   dashJumpForce: 8
   timeBeforeNewDash: 0.3
+  numberOfDash: 0
+  dashCoolDown: 0
   playerHeight: 1.2
   whatIsGround:
     serializedVersion: 2
@@ -345,6 +358,10 @@ MonoBehaviour:
   slopeAlignSpeed: 50
   airAlignSpeed: 4
   minWalkableNormalY: 0.2
+  isBlockedByWall: 0
+  collisionNormalSum: {x: 0, y: 0, z: 0}
+  collisionNormalCount: 0
+  inputBufferDuration: 0.15
   speedText: {fileID: 0}
   valueSlider: {fileID: 0}
   maxDeckTiltAngle: 15

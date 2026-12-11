@@ -10,6 +10,8 @@ namespace Com.IsartDigital.StateMachine
 
         public void ChangeState(IState pNewState)
         {
+            if (CurrentState == pNewState) return;
+
             CurrentState?.ExitState();
             CurrentState = pNewState;
             CurrentState?.EnterState();

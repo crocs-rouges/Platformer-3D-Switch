@@ -85,11 +85,22 @@ namespace Com.IsartDigital
         public Vector3 collisionNormalSum;
         public int collisionNormalCount;
 
-
-        public PlayerDashState dashState;
+        [Header("State Machine")]
         public PlayerGroundState groundState;
         public PlayerAirState airState;
         public StateMachineManager stateMachineManager;
+
+        [Header("Input Buffer")]
+        [SerializeField] private float inputBufferDuration = 0.15f;
+        private float jumpBufferTimer;
+        private float dashBufferTimer;
+        private float bufferedDashDirection;
+        private bool tuckRequested;
+
+        public bool HasJumpBuffer => jumpBufferTimer > 0f;
+        public bool HasDashBuffer => dashBufferTimer > 0f;
+        public bool HasTuckRequest => tuckRequested;
+        public float BufferedDashDirection => bufferedDashDirection;
 
 
         protected float ActualMoveSpeed
@@ -121,11 +132,10 @@ namespace Com.IsartDigital
 
             // Receive Inputs
             InputManager.OnPlayerMovement += SetMovementDirection;
-            InputManager.OnPlayerJump += TryJump;
-            InputManager.OnPlayerTuck += TryTuck;
-            InputManager.OnPlayerDash += TryDash;
+            InputManager.OnPlayerJump += BufferJump;
+            InputManager.OnPlayerDash += BufferDash;
+            InputManager.OnPlayerTuck += BufferTuck;
 
-            dashState = new PlayerDashState(this, rb);
             groundState = new PlayerGroundState(this, rb);
             airState = new PlayerAirState(this, rb);
 
@@ -141,6 +151,7 @@ namespace Com.IsartDigital
 
         protected virtual void FixedUpdate()
         {
+            UpdateInputBuffer();
             UpdateMoveDirection();
             UpdateGroundCheck();
 
@@ -291,77 +302,49 @@ namespace Com.IsartDigital
             else rb.AddForce(Vector3.down * gravityForce * gravityMultiply, ForceMode.Force);
         }
         #endregion
-        #region Jump
-        private void TryJump()
+        #region Input Buffer
+        private void UpdateInputBuffer()
         {
-            if ((!isGrounded && coyoteTimeTimer <= 0) || hasJump)
-            {
-                TryDash(currentStickDirection.x);
-                return;
-            }
-            if (jumpCoolDownTimer > 0) return;
-            Jump();
-        }
-        protected virtual void Jump()
-        {
-            hasJump = true;
-            // Reset Y velocity before jumping
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-
-            rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
-        }
-        #endregion
-        #region Dash
-        private void TryDash(float pDashDirection)
-        {
-            // if (numberOfDash != dashNumber && dashCoolDown > 0) return;
-            // Input Buffer
-
-
-
-            if (isGrounded) return;
-            if (coyoteTimeTimer > 0) return; //Do Jump instead
-            if (numberOfDash <= 0) return;
-            Dash(pDashDirection);
+            if (jumpBufferTimer > 0f) jumpBufferTimer -= Time.fixedDeltaTime;
+            if (dashBufferTimer > 0f) dashBufferTimer -= Time.fixedDeltaTime;
         }
 
-        protected virtual void Dash(float pDashDirection)
+        private void BufferJump()
         {
-
-            Vector3 lDashDirection = new Vector3(pDashDirection, 0, 1);
-            lDashDirection = transform.rotation * lDashDirection;
-
-            rb.AddForce(lDashDirection * dashForce, ForceMode.Impulse);
-            // Jump
-            rb.AddForce(transform.up * dashJumpForce, ForceMode.Impulse);
-            numberOfDash--;
+            jumpBufferTimer = inputBufferDuration;
         }
 
-        #endregion
-        #region Wall Jump
+        private void BufferDash(float pDashDirection)
+        {
+            dashBufferTimer = inputBufferDuration;
+            bufferedDashDirection = pDashDirection;
+        }
+
         private void TryWallJump()
         {
             WallJump();
         }
+
         protected virtual void WallJump()
         {
 
         }
-        #endregion
-        #region Tuck
-        private void TryTuck()
+
+        private void BufferTuck()
         {
-            isTuck = !isTuck;
-            if (isTuck)
-            {
-                gravityMultiply = gravityPullMultiply;
-                Tuck();
-            }
-            else
-            {
-                gravityMultiply = 1f;
-                skateVisual.transform.localScale = Vector3.one;
-            }
+            tuckRequested = true;
+
+            // isTuck = !isTuck;
+            // if (isTuck)
+            // {
+            //     gravityMultiply = gravityPullMultiply;
+            //     Tuck();
+            // }
+            // else
+            // {
+            //     gravityMultiply = 1f;
+            //     skateVisual.transform.localScale = Vector3.one;
+            // }
         }
 
         protected virtual void Tuck()
@@ -372,6 +355,23 @@ namespace Com.IsartDigital
             Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
             skateVisual.transform.localScale = lSquash;
         }
+
+
+        public void ConsumeJumpBuffer()
+        {
+            jumpBufferTimer = 0f;
+        }
+
+        public void ConsumeDashBuffer()
+        {
+            dashBufferTimer = 0f;
+        }
+
+        public void ConsumeTuckRequest()
+        {
+            tuckRequested = false;
+        }
+
         #endregion
         #region Kill
         public void Kill()

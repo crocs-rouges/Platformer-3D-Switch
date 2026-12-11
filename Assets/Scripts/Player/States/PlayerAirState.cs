@@ -26,6 +26,7 @@ namespace Com.IsartDigital
                 player.stateMachineManager.ChangeState(player.groundState);
                 return;
             }
+            TryDash();
 
             rb.linearDamping = 0f;
             player.coyoteTimeTimer -= Time.fixedDeltaTime;
@@ -42,12 +43,40 @@ namespace Com.IsartDigital
         private void SpeedControl()
         {
             Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            if (lFlatVel.magnitude > player.currentMoveSpeed)
-            {
-                Vector3 lLimitedVel = lFlatVel.normalized * player.currentMoveSpeed;
-                rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
-            }
+            if (lFlatVel.magnitude < player.currentMoveSpeed) return;
+
+            Vector3 lLimitedVel = lFlatVel.normalized * player.currentMoveSpeed;
+            rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
         }
+
+        #region Dash
+        public void TryDash()
+        {
+            if (!player.HasDashBuffer && !player.HasJumpBuffer) return;
+            if (player.HasJumpBuffer && player.coyoteTimeTimer > 0 && !player.hasJump)
+            {
+                player.groundState.TryJump();
+                return;
+            }
+            if (player.numberOfDash <= 0) return;
+
+            Dash();
+
+            player.ConsumeDashBuffer();
+            player.ConsumeJumpBuffer();
+            player.numberOfDash--;
+        }
+
+        private void Dash()
+        {
+            Vector3 lDashDirection = new Vector3(player.BufferedDashDirection, 0, 1);
+            lDashDirection = rb.transform.rotation * lDashDirection;
+
+            rb.AddForce(lDashDirection * player.dashForce, ForceMode.Impulse);
+            // Jump
+            rb.AddForce(rb.transform.up * player.dashJumpForce, ForceMode.Impulse);
+        }
+        #endregion
 
         public void ExitState()
         {
