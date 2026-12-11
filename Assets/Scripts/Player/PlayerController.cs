@@ -43,6 +43,7 @@ namespace Com.IsartDigital
         protected float currentMoveSpeed;
         protected Vector3 currentMoveDirection;
         protected Vector3 targetMoveDirection;
+        public bool canMove = true;
 
         [Header("Tuck")]
         protected bool isTuck = false;
@@ -114,10 +115,20 @@ namespace Com.IsartDigital
             InputManager.OnPlayerDash += TryDash;
         }
 
-        private void SetMovementDirection(Vector2 pDirection) => currentStickDirection = pDirection;
+        private void SetMovementDirection(Vector2 pDirection)
+        {
+            if (!canMove) return;
+            currentStickDirection = pDirection;
+        }
 
         protected virtual void Update()
         {
+            if (!canMove)
+            {
+                rb.linearVelocity = Vector3.zero;
+                return;
+            }
+
             // Handle drag
             if (isGrounded) rb.linearDamping = groundDrag;
             else rb.linearDamping = 0f;
@@ -135,7 +146,7 @@ namespace Com.IsartDigital
             SpeedControl();
         }
         #endregion
-
+        #region Ground Check
         private void UpdateGroundCheck()
         {
             bool lPreviousGround = isGrounded;
@@ -189,11 +200,22 @@ namespace Com.IsartDigital
 
 
             // Enter Ground
-            if (!isGrounded || lPreviousGround == isGrounded) return;
+            if (lPreviousGround == isGrounded) return;
+            if (isGrounded) EnterGround();
+            else ExitGround();
+        }
+        private void EnterGround()
+        {
             coyoteTimeTimer = jumpCoyoteTime;
             numberOfDash = dashNumber;
         }
 
+        private void ExitGround()
+        {
+
+        }
+        #endregion
+        #region Collision
         private void OnCollisionEnter(Collision pCollision) => ProcessCollision(pCollision);
 
         private void OnCollisionStay(Collision pCollision) => ProcessCollision(pCollision);
@@ -224,6 +246,7 @@ namespace Com.IsartDigital
                     isBlockedByWall = true;
             }
         }
+        #endregion
 
         private void SpeedControl()
         {
@@ -432,6 +455,12 @@ namespace Com.IsartDigital
             // Squash for Tuck
             Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
             skateVisual.transform.localScale = lSquash;
+        }
+        #endregion
+        #region Kill
+        public void Kill()
+        {
+            canMove = false;
         }
         #endregion
     }
