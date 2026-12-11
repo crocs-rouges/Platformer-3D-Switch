@@ -8,18 +8,20 @@ namespace Com.IsartDigital.player
 {
     public class PlayerEffectController : PlayerController
     {
-        [Header("Text")]
-        [SerializeField] private TextMeshProUGUI speedText;
+        [SerializeField] private Animator visualAnimator;
 
-        [Header("Slider")]
-        [SerializeField] private Image valueSlider;
-
-        [Header("Visual")]
+        [Header("Rotation")]
         [SerializeField] private float maxDeckTiltAngle = 15f;
 
-        [Header("Animation")]
-        [SerializeField] private Animator visualAnimator;
+        [Header("Dash")]
         private static readonly int dashSpeedHash = Animator.StringToHash("DashSpeed");
+        [SerializeField] private ParticleSystem dashParticle;
+
+        [Header("Speed")]
+        [SerializeField] private ParticleSystem speedParticle;
+        [SerializeField] private TextMeshProUGUI speedText;
+        [SerializeField] private Image valueSlider;
+        private bool hasInvokeTresHold;
 
         protected override void Start()
         {
@@ -28,6 +30,7 @@ namespace Com.IsartDigital.player
             // PlayerEvent.OnPlayerLand += JumpEffect;
             PlayerEvent.OnPlayerDash += DashEffect;
             PlayerEvent.OnPlayerTuck += TuckEffect;
+            PlayerEvent.OnPlayerSpeedTreshOld += SpeedThresHold;
         }
 
         private void Update()
@@ -46,6 +49,18 @@ namespace Com.IsartDigital.player
             float lTiltAngle = -currentStickDirection.x * lActualSpeed;
             lTiltAngle = Mathf.Clamp(lTiltAngle, -maxDeckTiltAngle, maxDeckTiltAngle);
             deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
+
+            // Set Treshold 
+            if (!hasInvokeTresHold && lActualSpeed >= maxSpeed / 2f)
+            {
+                PlayerEvent.OnPlayerSpeedTreshOld?.Invoke(true);
+                hasInvokeTresHold = true;
+            }
+            if (hasInvokeTresHold && lActualSpeed < maxSpeed / 2f)
+            {
+                PlayerEvent.OnPlayerSpeedTreshOld?.Invoke(false);
+                hasInvokeTresHold = false;
+            }
         }
 
         private void JumpEffect()
@@ -56,6 +71,7 @@ namespace Com.IsartDigital.player
         private void DashEffect(float pDashDirection)
         {
             PlayDashAnimation(pDashDirection);
+            dashParticle.Play();
         }
 
         private void PlayDashAnimation(float pDashDirection)
@@ -70,7 +86,21 @@ namespace Com.IsartDigital.player
 
         private void TuckEffect(bool pIsTuck)
         {
+            if (!pIsTuck)
+            {
+                skateVisual.transform.localScale = Vector3.one;
+                return;
+            }
 
+            // Squash for Tuck
+            Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
+            skateVisual.transform.localScale = lSquash;
+        }
+
+        private void SpeedThresHold(bool pActivate)
+        {
+            if (pActivate) speedParticle.Play();
+            else speedParticle.Stop();
         }
     }
 }

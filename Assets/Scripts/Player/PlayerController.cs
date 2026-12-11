@@ -340,11 +340,8 @@ namespace Com.IsartDigital.player
             if (dashBufferTimer > 0f) dashBufferTimer -= Time.fixedDeltaTime;
         }
 
-        private void BufferJump()
-        {
-            jumpBufferTimer = inputBufferDuration;
-        }
-
+        private void BufferJump() => jumpBufferTimer = inputBufferDuration;
+        private void BufferTuck() => tuckRequested = true;
         private void BufferDash(float pDashDirection)
         {
             dashBufferTimer = inputBufferDuration;
@@ -361,68 +358,21 @@ namespace Com.IsartDigital.player
 
         }
 
-        private void BufferTuck()
-        {
-            tuckRequested = true;
-
-            // isTuck = !isTuck;
-            // if (isTuck)
-            // {
-            //     gravityMultiply = gravityPullMultiply;
-            //     Tuck();
-            // }
-            // else
-            // {
-            //     gravityMultiply = 1f;
-            //     skateVisual.transform.localScale = Vector3.one;
-            // }
-        }
-
         private void TryTuck()
         {
             if (!tuckRequested) return;
 
             isTuck = !isTuck;
-            if (isTuck)
-            {
-                gravityMultiply = gravityPullMultiply;
-                Tuck();
-            }
-            else
-            {
-                gravityMultiply = 1f;
-                skateVisual.transform.localScale = Vector3.one;
-            }
+            if (isTuck) gravityMultiply = gravityPullMultiply;
+            else gravityMultiply = 1f;
 
             PlayerEvent.OnPlayerTuck?.Invoke(isTuck);
             ConsumeTuckRequest();
         }
 
-        protected virtual void Tuck()
-        {
-            if (!isTuck) return;
-
-            // Squash for Tuck
-            Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
-            skateVisual.transform.localScale = lSquash;
-        }
-
-
-        public void ConsumeJumpBuffer()
-        {
-            jumpBufferTimer = 0f;
-        }
-
-        public void ConsumeDashBuffer()
-        {
-            dashBufferTimer = 0f;
-        }
-
-        public void ConsumeTuckRequest()
-        {
-            tuckRequested = false;
-        }
-
+        public void ConsumeJumpBuffer() => jumpBufferTimer = 0f;
+        public void ConsumeDashBuffer() => dashBufferTimer = 0f;
+        public void ConsumeTuckRequest() => tuckRequested = false;
         #endregion
         #region Kill
         public void Kill()

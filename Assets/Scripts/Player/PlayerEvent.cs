@@ -12,9 +12,9 @@ namespace Com.IsartDigital.player
         /// <summary>
         /// if player goes beyond a certain speed add speed effect
         /// </summary>
-        public static Action OnPlayerSpeedTreshOld { get; set; }
+        public static Action<bool> OnPlayerSpeedTreshOld { get; set; }
         public static Action<bool> OnPlayerTuck { get; set; }
-        //     public static Action OnPlayerDash { get; set; }
+        // public static Action OnPlayerSpeedEffect { get; set; }
         //     public static Action OnPlayerDash { get; set; }
         //     public static Action OnPlayerDash { get; set; }
         //     public static Action OnPlayerDash { get; set; }
