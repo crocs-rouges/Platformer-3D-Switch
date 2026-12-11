@@ -56,6 +56,8 @@ namespace Com.IsartDigital
         [SerializeField] protected float cameraRotationPlayerSmoothFactor = 80f;
         [SerializeField] private float jumpCoyoteTime = 0.3f;
         private float coyoteTimeTimer;
+        private float jumpCoolDownTimer;
+        private bool hasJump;
 
         [Header("Dash")]
         [SerializeField] private int dashNumber = 2;
@@ -133,8 +135,9 @@ namespace Com.IsartDigital
             if (isGrounded) rb.linearDamping = groundDrag;
             else rb.linearDamping = 0f;
 
-            if (isGrounded) return;
-            coyoteTimeTimer -= Time.deltaTime;
+
+            if (isGrounded) jumpCoolDownTimer -= Time.deltaTime;
+            else coyoteTimeTimer -= Time.deltaTime;
         }
 
         protected virtual void FixedUpdate()
@@ -208,11 +211,12 @@ namespace Com.IsartDigital
         {
             coyoteTimeTimer = jumpCoyoteTime;
             numberOfDash = dashNumber;
+            jumpCoolDownTimer = jumpCooldown;
+            hasJump = false;
         }
 
         private void ExitGround()
         {
-
         }
         #endregion
         #region Collision
@@ -379,15 +383,17 @@ namespace Com.IsartDigital
         #region Jump
         private void TryJump()
         {
-            if (!isGrounded && coyoteTimeTimer <= 0)
+            if ((!isGrounded && coyoteTimeTimer <= 0) || hasJump)
             {
                 TryDash(currentStickDirection.x);
                 return;
             }
+            if (jumpCoolDownTimer > 0) return;
             Jump();
         }
         protected virtual void Jump()
         {
+            hasJump = true;
             // Reset Y velocity before jumping
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 

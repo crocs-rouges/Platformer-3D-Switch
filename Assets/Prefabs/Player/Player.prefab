@@ -326,6 +326,7 @@ MonoBehaviour:
   groundDrag: 10
   minSkateRotationAmplitude: 0.2
   maxSkateRotationAmplitude: 0.9
+  canMove: 1
   jumpForce: 25
   jumpCooldown: 0.3
   airMultiplier: 0.2
@@ -336,7 +337,7 @@ MonoBehaviour:
   dashForce: 50
   dashJumpForce: 8
   timeBeforeNewDash: 0.3
-  playerHeight: 1.5
+  playerHeight: 1.2
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64
