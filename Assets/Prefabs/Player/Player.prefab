@@ -331,6 +331,11 @@ MonoBehaviour:
   airMultiplier: 0.2
   rotationSpeed: 10
   cameraRotationPlayerSmoothFactor: 50
+  jumpCoyoteTime: 0.3
+  dashNumber: 2
+  dashForce: 50
+  dashJumpForce: 8
+  timeBeforeNewDash: 0.3
   playerHeight: 1.5
   whatIsGround:
     serializedVersion: 2

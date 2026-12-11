@@ -48,13 +48,21 @@ namespace Com.IsartDigital
         protected bool isTuck = false;
 
         [Header("Jump")]
-        [SerializeField] protected float jumpForce;
-        [SerializeField] protected float jumpCooldown;
-        [SerializeField] protected float airMultiplier;
+        [SerializeField] protected float jumpForce = 25f;
+        [SerializeField] protected float jumpCooldown = 0.3f;
+        [SerializeField] protected float airMultiplier = 0.2f;
         [SerializeField] protected float rotationSpeed = 10f;
         [SerializeField] protected float cameraRotationPlayerSmoothFactor = 80f;
         [SerializeField] private float jumpCoyoteTime = 0.3f;
         private float coyoteTimeTimer;
+
+        [Header("Dash")]
+        [SerializeField] private int dashNumber = 2;
+        [SerializeField] private float dashForce = 50f;
+        [SerializeField] private float dashJumpForce = 8f;
+        [SerializeField] private float timeBeforeNewDash = 0.3f;
+        private int numberOfDash;
+        private float dashCoolDown;
 
         [Header("Ground Check")]
         [SerializeField] protected float playerHeight;
@@ -89,9 +97,10 @@ namespace Com.IsartDigital
         protected virtual void Start()
         {
             rb ??= GetComponent<Rigidbody>();
-            CameraController.OnCameraChangeTarget?.Invoke(transform);
-
             rb.freezeRotation = true;
+
+            CameraController.OnCameraChangeTarget?.Invoke(transform);
+            numberOfDash = dashNumber;
 
             currentMoveSpeed = 30f;
 
@@ -102,6 +111,7 @@ namespace Com.IsartDigital
             InputManager.OnPlayerMovement += SetMovementDirection;
             InputManager.OnPlayerJump += TryJump;
             InputManager.OnPlayerTuck += TryTuck;
+            InputManager.OnPlayerDash += TryDash;
         }
 
         private void SetMovementDirection(Vector2 pDirection) => currentStickDirection = pDirection;
@@ -128,6 +138,7 @@ namespace Com.IsartDigital
 
         private void UpdateGroundCheck()
         {
+            bool lPreviousGround = isGrounded;
             float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET + GROUND_RAY_START_HEIGHT;
             Vector3 lRayUp = isGrounded ? transform.up : Vector3.up;
             Vector3 lRayDown = -lRayUp;
@@ -170,12 +181,17 @@ namespace Com.IsartDigital
             }
 
             isGrounded = lHitCount > 0;
-            if (isGrounded) coyoteTimeTimer = jumpCoyoteTime;
             Vector3 lTargetNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
             float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
             float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
             groundNormal = Vector3.Slerp(groundNormal, lTargetNormal, lAlignFactor).normalized;
             Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
+
+
+            // Enter Ground
+            if (!isGrounded || lPreviousGround == isGrounded) return;
+            coyoteTimeTimer = jumpCoyoteTime;
+            numberOfDash = dashNumber;
         }
 
         private void OnCollisionEnter(Collision pCollision) => ProcessCollision(pCollision);
@@ -340,7 +356,11 @@ namespace Com.IsartDigital
         #region Jump
         private void TryJump()
         {
-            if (!isGrounded && coyoteTimeTimer <= 0) return;
+            if (!isGrounded && coyoteTimeTimer <= 0)
+            {
+                TryDash(currentStickDirection.x);
+                return;
+            }
             Jump();
         }
         protected virtual void Jump()
@@ -350,6 +370,34 @@ namespace Com.IsartDigital
 
             rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
         }
+        #endregion
+        #region Dash
+        private void TryDash(float pDashDirection)
+        {
+            // if (numberOfDash != dashNumber && dashCoolDown > 0) return;
+            // Input Buffer
+
+
+
+            if (isGrounded) return;
+            if (coyoteTimeTimer > 0) return; //Do Jump instead
+            if (numberOfDash <= 0) return;
+            Dash(pDashDirection);
+        }
+
+        protected virtual void Dash(float pDashDirection)
+        {
+
+            Vector3 lDashDirection = new Vector3(pDashDirection, 0, 1);
+            Debug.LogError($"Dash Direction {lDashDirection}");
+            lDashDirection = transform.rotation * lDashDirection;
+
+            rb.AddForce(lDashDirection * dashForce, ForceMode.Impulse);
+            // Jump
+            rb.AddForce(transform.up * dashJumpForce, ForceMode.Impulse);
+            numberOfDash--;
+        }
+
         #endregion
         #region Wall Jump
         private void TryWallJump()

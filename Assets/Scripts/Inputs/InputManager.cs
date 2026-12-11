@@ -42,13 +42,13 @@ namespace Com.IsartDigital.Input
         private InputAction playerTuckInput;
         private bool isTuck = false;
 
-        [Header("Player Tuck")]
-        public static Action<float> OnPlayerRotate { get; set; }
-        private InputAction playerRotateInput;
+        [Header("Player Dash")]
+        public static Action<float> OnPlayerDash { get; set; }
+        private InputAction playerDashInput;
 
-        [Header("Player Tuck")]
+        [Header("Reset CheckPoint")]
         public static Action OnResetToCheckPoint { get; set; }
-        private InputAction playerResetToCheckPointInput;
+        private InputAction resetToCheckPointInput;
 
         #endregion
 
@@ -73,8 +73,8 @@ namespace Com.IsartDigital.Input
             StartInput(ref playerMoveInput, PLAYER, "Move");
             StartInput(ref playerJumpInput, PLAYER, "Jump");
             StartInput(ref playerTuckInput, PLAYER, "Tuck");
-            StartInput(ref playerRotateInput, PLAYER, "Rotate");
-            StartInput(ref playerResetToCheckPointInput, PLAYER, "Reset");
+            StartInput(ref playerDashInput, PLAYER, "Dash");
+            StartInput(ref resetToCheckPointInput, PLAYER, "Reset");
         }
 
         private void StartCameraInputs()
@@ -100,7 +100,7 @@ namespace Com.IsartDigital.Input
             UpdatePlayerMovement();
             UpdatePlayerJump();
             UpdatePlayerTuck();
-            UpdatePlayerRotate();
+            UpdatePlayerDash();
 
             UpdateResetToCheckPoint();
         }
@@ -172,15 +172,16 @@ namespace Com.IsartDigital.Input
             }
         }
 
-        private void UpdatePlayerRotate()
+        private void UpdatePlayerDash()
         {
-            float lRotateValue = playerRotateInput.ReadValue<float>();
-            OnPlayerRotate?.Invoke(lRotateValue);
+            float lRotateValue = playerDashInput.ReadValue<float>();
+            if (playerDashInput.WasPressedThisFrame())
+                OnPlayerDash?.Invoke(lRotateValue);
         }
 
         private void UpdateResetToCheckPoint()
         {
-            if (playerResetToCheckPointInput.WasPressedThisFrame())
+            if (resetToCheckPointInput.WasPressedThisFrame())
                 OnResetToCheckPoint?.Invoke();
         }
         #endregion

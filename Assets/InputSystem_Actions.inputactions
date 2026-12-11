@@ -107,7 +107,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "Rotate",
+                    "name": "Dash",
                     "type": "Value",
                     "id": "6bf5def9-9525-4877-8f6e-86751e7bba5d",
                     "expectedControlType": "Axis",
@@ -542,7 +542,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": true,
                     "isPartOfComposite": false
                 },
@@ -553,7 +553,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },
@@ -564,7 +564,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },
@@ -575,7 +575,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": true,
                     "isPartOfComposite": false
                 },
@@ -586,7 +586,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },
@@ -597,7 +597,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Rotate",
+                    "action": "Dash",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },

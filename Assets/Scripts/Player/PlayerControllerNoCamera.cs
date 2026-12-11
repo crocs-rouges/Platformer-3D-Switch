@@ -108,7 +108,7 @@ namespace Com.IsartDigital
             InputManager.OnPlayerMovement += SetMovementDirection;
             InputManager.OnPlayerJump += TryJump;
             InputManager.OnPlayerTuck += TryTuck;
-            InputManager.OnPlayerRotate += TryRotate;
+            InputManager.OnPlayerDash += TryRotate;
             InputManager.OnRotateCamera += SetCameraRotationDelta;
         }
 
@@ -117,7 +117,7 @@ namespace Com.IsartDigital
             InputManager.OnPlayerMovement -= SetMovementDirection;
             InputManager.OnPlayerJump -= TryJump;
             InputManager.OnPlayerTuck -= TryTuck;
-            InputManager.OnPlayerRotate -= TryRotate;
+            InputManager.OnPlayerDash -= TryRotate;
             InputManager.OnRotateCamera -= SetCameraRotationDelta;
         }
 
