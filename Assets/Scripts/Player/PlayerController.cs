@@ -1,6 +1,7 @@
 using UnityEngine;
 using Com.IsartDigital.Input;
 using Com.IsartDigital.Utils;
+using Com.IsartDigital.StateMachine;
 
 // Author : Romain Chevalier
 
@@ -9,79 +10,87 @@ namespace Com.IsartDigital
     [RequireComponent(typeof(Rigidbody))]
     public class PlayerController : MonoBehaviour
     {
-        [SerializeField] protected Transform cameraOrientation;
-        [SerializeField] protected Rigidbody rb;
-        [SerializeField] protected GameObject skateVisual;
-        [SerializeField] protected GameObject deck;
-        protected Vector3 groundNormal = Vector3.up;
+        public Transform cameraOrientation;
+        public Rigidbody rb;
+        public GameObject skateVisual;
+        public GameObject deck;
+        public Vector3 groundNormal = Vector3.up;
+        public bool isGrounded;
 
         [Header("Gravity")]
-        [SerializeField] private float gravityForce = 9.8f;
-        [SerializeField] protected float gravityMultiply = 1f;
-        [SerializeField] private float gravityPullMultiply = 3f;
+        public float gravityForce = 9.8f;
+        public float gravityMultiply = 1f;
+        public float gravityPullMultiply = 3f;
 
         [Header("Acceleration")]
-        [SerializeField] private float downhillAcceleration = 20f;
-        [SerializeField] private float uphillDecceleration = 10f;
-        [SerializeField] private float wallRecoveryAcceleration = 25f;
-        private const float GROUND_ANGLE_THRESHOLD = 0.05f;
-        private const float WALL_DOT_THRESHOLD = -0.15f;
-        private const float MIN_SPEED_EPSILON_SQR = 0.0001f;
+        public float downhillAcceleration = 20f;
+        public float uphillDecceleration = 10f;
+        public float wallRecoveryAcceleration = 25f;
+        public const float GROUND_ANGLE_THRESHOLD = 0.05f;
+        public const float WALL_DOT_THRESHOLD = -0.15f;
+        public const float MIN_SPEED_EPSILON_SQR = 0.0001f;
 
         [Header("Movement")]
-        [SerializeField] protected float minSpeed = 10f;
-        [SerializeField] protected float maxSpeed = 200f;
-        [SerializeField] protected float groundDrag;
-        [SerializeField] protected float minSkateRotationAmplitude = 0.2f;
-        [SerializeField] protected float maxSkateRotationAmplitude = 0.9f;
+        public float minSpeed = 10f;
+        public float maxSpeed = 200f;
+        public float groundDrag;
+        public float minSkateRotationAmplitude = 0.2f;
+        public float maxSkateRotationAmplitude = 0.9f;
         /// <summary>
         /// 1 is skate looking in move Direction
         /// </summary>
-        protected float skateVisualRotationAmplitude = 0.4f;
-        private const float FORCE_MULTIPLIER = 10f;
-        protected Vector2 currentStickDirection;
-        protected float currentMoveSpeed;
-        protected Vector3 currentMoveDirection;
-        protected Vector3 targetMoveDirection;
+        public float skateVisualRotationAmplitude = 0.4f;
+        public const float FORCE_MULTIPLIER = 10f;
+        public Vector2 currentStickDirection;
+        public float currentMoveSpeed;
+        public Vector3 currentMoveDirection;
+        public Vector3 targetMoveDirection;
         public bool canMove = true;
 
         [Header("Tuck")]
-        protected bool isTuck = false;
+        public bool isTuck = false;
 
         [Header("Jump")]
-        [SerializeField] protected float jumpForce = 25f;
-        [SerializeField] protected float jumpCooldown = 0.3f;
-        [SerializeField] protected float airMultiplier = 0.2f;
-        [SerializeField] protected float rotationSpeed = 10f;
-        [SerializeField] protected float cameraRotationPlayerSmoothFactor = 80f;
-        [SerializeField] private float jumpCoyoteTime = 0.3f;
-        private float coyoteTimeTimer;
-        private float jumpCoolDownTimer;
-        private bool hasJump;
+        public float jumpForce = 25f;
+        public float jumpCooldown = 0.3f;
+        public float airMultiplier = 0.2f;
+        public float rotationSpeed = 10f;
+        public float cameraRotationPlayerSmoothFactor = 80f;
+        public float jumpCoyoteTime = 0.3f;
+        public float coyoteTimeTimer;
+        public float jumpCoolDownTimer;
+        public bool hasJump;
 
         [Header("Dash")]
-        [SerializeField] private int dashNumber = 2;
-        [SerializeField] private float dashForce = 50f;
-        [SerializeField] private float dashJumpForce = 8f;
-        [SerializeField] private float timeBeforeNewDash = 0.3f;
-        private int numberOfDash;
-        private float dashCoolDown;
+        public int dashNumber = 2;
+        public float dashForce = 50f;
+        public float dashJumpForce = 8f;
+        public float timeBeforeNewDash = 0.3f;
+        public int numberOfDash;
+        public float dashCoolDown;
 
         [Header("Ground Check")]
-        [SerializeField] protected float playerHeight;
-        [SerializeField] protected LayerMask whatIsGround;
-        [SerializeField] protected float groundRaySampleOffset = 1.35f;
-        [SerializeField] protected float slopeAlignSpeed = 12f;
-        [SerializeField] protected float airAlignSpeed = 4f;
-        [SerializeField] protected float minWalkableNormalY = 0.2f;
-        private const float GROUND_RAY_OFFSET = 0.3f;
-        private const float GROUND_RAY_START_HEIGHT = 0.25f;
-        private const float HALF_HEIGHT_MULTIPLIER = 0.5f;
-        private static readonly float[] groundRaySigns = { -1f, 0f, 1f };
-        protected bool isGrounded;
-        protected bool isBlockedByWall;
-        private Vector3 collisionNormalSum;
-        private int collisionNormalCount;
+        public float playerHeight;
+        public LayerMask whatIsGround;
+        public float groundRaySampleOffset = 1.35f;
+        public float slopeAlignSpeed = 12f;
+        public float airAlignSpeed = 4f;
+        public float minWalkableNormalY = 0.2f;
+        public const float GROUND_RAY_OFFSET = 0.3f;
+        public const float GROUND_RAY_START_HEIGHT = 0.25f;
+        public const float HALF_HEIGHT_MULTIPLIER = 0.5f;
+        public static readonly float[] groundRaySigns = { -1f, 0f, 1f };
+
+        public bool isBlockedByWall;
+        public Vector3 collisionNormalSum;
+        public int collisionNormalCount;
+
+
+        public PlayerDashState dashState;
+        public PlayerGroundState groundState;
+        public PlayerAirState airState;
+        public StateMachineManager stateMachineManager;
+
 
         protected float ActualMoveSpeed
         {
@@ -115,6 +124,13 @@ namespace Com.IsartDigital
             InputManager.OnPlayerJump += TryJump;
             InputManager.OnPlayerTuck += TryTuck;
             InputManager.OnPlayerDash += TryDash;
+
+            dashState = new PlayerDashState(this, rb);
+            groundState = new PlayerGroundState(this, rb);
+            airState = new PlayerAirState(this, rb);
+
+            stateMachineManager = new StateMachineManager();
+            stateMachineManager.ChangeState(airState);
         }
 
         private void SetMovementDirection(Vector2 pDirection)
@@ -123,36 +139,20 @@ namespace Com.IsartDigital
             currentStickDirection = pDirection;
         }
 
-        protected virtual void Update()
-        {
-            if (!canMove)
-            {
-                rb.linearVelocity = Vector3.zero;
-                return;
-            }
-
-            // Handle drag
-            if (isGrounded) rb.linearDamping = groundDrag;
-            else rb.linearDamping = 0f;
-
-
-            if (isGrounded) jumpCoolDownTimer -= Time.deltaTime;
-            else coyoteTimeTimer -= Time.deltaTime;
-        }
-
         protected virtual void FixedUpdate()
         {
+            UpdateMoveDirection();
             UpdateGroundCheck();
+
+            stateMachineManager.UpdateState();
+
             UpdateCurrentMoveSpeed();
-            TryMove();
             ApplyGravity();
-            SpeedControl();
         }
         #endregion
         #region Ground Check
         private void UpdateGroundCheck()
         {
-            bool lPreviousGround = isGrounded;
             float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET + GROUND_RAY_START_HEIGHT;
             Vector3 lRayUp = isGrounded ? transform.up : Vector3.up;
             Vector3 lRayDown = -lRayUp;
@@ -200,12 +200,6 @@ namespace Com.IsartDigital
             float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
             groundNormal = Vector3.Slerp(groundNormal, lTargetNormal, lAlignFactor).normalized;
             Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
-
-
-            // Enter Ground
-            if (lPreviousGround == isGrounded) return;
-            if (isGrounded) EnterGround();
-            else ExitGround();
         }
         private void EnterGround()
         {
@@ -251,36 +245,17 @@ namespace Com.IsartDigital
             }
         }
         #endregion
-
-        private void SpeedControl()
-        {
-            if (isGrounded)
-            {
-                Vector3 lSlopeVel = Vector3.ProjectOnPlane(rb.linearVelocity, groundNormal);
-                if (lSlopeVel.magnitude > currentMoveSpeed)
-                {
-                    Vector3 lNormalVel = Vector3.Project(rb.linearVelocity, groundNormal);
-                    rb.linearVelocity = lSlopeVel.normalized * currentMoveSpeed + lNormalVel;
-                }
-                return;
-            }
-
-            Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            if (lFlatVel.magnitude > currentMoveSpeed)
-            {
-                Vector3 lLimitedVel = lFlatVel.normalized * currentMoveSpeed;
-                rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
-            }
-        }
         #region Movement
         private void TryMove()
         {
             if (cameraOrientation == null) return;
-            Move();
+            UpdateMoveDirection();
         }
 
-        protected virtual void Move()
+        protected virtual void UpdateMoveDirection()
         {
+            if (cameraOrientation == null) return;
+
             // Get camera forward and right vectors
             Vector3 lCamForward = cameraOrientation.forward;
             Vector3 lCamRight = cameraOrientation.right;
@@ -292,51 +267,8 @@ namespace Com.IsartDigital
             lCamRight.Normalize();
 
             // Calculate movement direction relative to camera
-            currentStickDirection.y = 1;
-            targetMoveDirection = lCamForward * currentStickDirection.y + lCamRight * currentStickDirection.x;
+            targetMoveDirection = lCamForward + lCamRight * currentStickDirection.x;
             currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationPlayerSmoothFactor));
-
-            // Forward direction
-            Vector3 lSlopeCamForward = Vector3.ProjectOnPlane(lCamForward, groundNormal);
-            if (lSlopeCamForward.sqrMagnitude < 0.001f)
-                lSlopeCamForward = Vector3.ProjectOnPlane(transform.forward, groundNormal);
-
-            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
-            if (lSlopeMoveDirection.sqrMagnitude < 0.001f)
-                lSlopeMoveDirection = lSlopeCamForward;
-
-            float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
-
-            // Rotate player smoothly
-            if (lSlopeCamForward.sqrMagnitude > 0.001f)
-            {
-                Quaternion lTargetRotation = Quaternion.LookRotation(lSlopeCamForward.normalized, groundNormal);
-                rb.MoveRotation(Quaternion.Slerp(rb.rotation, lTargetRotation, lRotationFactor));
-            }
-
-            // Rotate visual locally around ramp normal
-            if (skateVisual != null && lSlopeCamForward.sqrMagnitude > 0.001f && lSlopeMoveDirection.sqrMagnitude > 0.001f)
-            {
-                float lLocalYaw = Vector3.SignedAngle(lSlopeCamForward.normalized, lSlopeMoveDirection.normalized, groundNormal);
-
-                skateVisualRotationAmplitude = Mathf.InverseLerp(minSpeed, 60f, currentMoveSpeed);
-                skateVisualRotationAmplitude = Mathf.Clamp(skateVisualRotationAmplitude, minSkateRotationAmplitude, maxSkateRotationAmplitude);
-                lLocalYaw *= skateVisualRotationAmplitude;
-                Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
-                skateVisual.transform.localRotation = Quaternion.Slerp(
-                    skateVisual.transform.localRotation,
-                    lTargetVisualLocalRotation,
-                    lRotationFactor
-                );
-            }
-
-            // Apply movement force along the ramp on ground
-            if (isGrounded)
-                rb.AddForce(lSlopeMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER, ForceMode.Force);
-
-            // Apply movement force in air
-            else if (!isGrounded)
-                rb.AddForce(currentMoveDirection.normalized * currentMoveSpeed * FORCE_MULTIPLIER * airMultiplier, ForceMode.Force);
         }
         private void UpdateCurrentMoveSpeed()
         {
@@ -346,27 +278,6 @@ namespace Com.IsartDigital
                 isBlockedByWall = false;
                 return;
             }
-
-            if (!isGrounded) return;
-
-            if (currentMoveSpeed < minSpeed)
-            {
-                currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, minSpeed, wallRecoveryAcceleration * Time.fixedDeltaTime);
-                return;
-            }
-
-            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
-            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
-
-            // Go Down
-            if (lAngleDot > GROUND_ANGLE_THRESHOLD)
-                currentMoveSpeed += lAngleDot * downhillAcceleration * Time.fixedDeltaTime;
-
-            // Go Up
-            else if (lAngleDot < -GROUND_ANGLE_THRESHOLD)
-                currentMoveSpeed -= Mathf.Abs(lAngleDot) * uphillDecceleration * Time.fixedDeltaTime;
-
-            currentMoveSpeed = Mathf.Clamp(currentMoveSpeed, minSpeed, maxSpeed);
         }
         #endregion
         #region Gravity

@@ -21,9 +21,9 @@ namespace Com.IsartDigital
         [SerializeField] private Animator visualAnimator;
         private static readonly int dashSpeedHash = Animator.StringToHash("DashSpeed");
 
-        protected override void Update()
+        protected void Update()
         {
-            base.Update();
+            // base.Update();
             float lActualSpeed = ActualMoveSpeed;
 
             speedText.text = lActualSpeed.ToString("F1");
