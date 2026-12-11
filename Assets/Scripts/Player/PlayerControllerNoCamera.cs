@@ -5,7 +5,7 @@ using Com.IsartDigital.Utils;
 
 // Author : Romain Chevalier
 
-namespace Com.IsartDigital
+namespace Com.IsartDigital.player
 {
     [RequireComponent(typeof(Rigidbody))]
     public class PlayerControllerNoCamera : MonoBehaviour

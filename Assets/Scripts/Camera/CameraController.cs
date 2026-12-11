@@ -3,6 +3,7 @@ using System;
 using Unity.Cinemachine;
 using Com.IsartDigital.Utils;
 using Com.IsartDigital.Input;
+using Com.IsartDigital.player;
 
 // Author : Romain Chevalier
 
@@ -37,7 +38,7 @@ namespace Com.IsartDigital
         {
             OnCameraChangeTarget += ChangeCameraTarget;
             OnCameraZoomChangeFactor += ChangeZoom;
-            InputManager.OnPlayerTuck += ChangeCamera;
+            PlayerEvent.OnPlayerTuck += ChangeCamera;
 
             targetFOV = minFov;
             currentFOV = targetFOV;
@@ -66,18 +67,10 @@ namespace Com.IsartDigital
             cinemachineTuckCamera.GetComponent<CinemachineCamera>().Target.TrackingTarget = pTarget;
         }
 
-        private void ChangeCamera()
+        private void ChangeCamera(bool pIsTuck)
         {
-            if (cinemachineOrbitalFollow.gameObject.activeSelf)
-            {
-                cinemachineOrbitalFollow.gameObject.SetActive(false);
-                cinemachineTuckCamera.gameObject.SetActive(true);
-            }
-            else
-            {
-                cinemachineOrbitalFollow.gameObject.SetActive(true);
-                cinemachineTuckCamera.gameObject.SetActive(false);
-            }
+            cinemachineOrbitalFollow.gameObject.SetActive(!pIsTuck);
+            cinemachineTuckCamera.gameObject.SetActive(pIsTuck);
         }
     }
 }

@@ -4,7 +4,7 @@ using TMPro;
 
 // Author : Romain Chevalier
 
-namespace Com.IsartDigital
+namespace Com.IsartDigital.player
 {
     public class PlayerEffectController : PlayerController
     {
@@ -21,9 +21,17 @@ namespace Com.IsartDigital
         [SerializeField] private Animator visualAnimator;
         private static readonly int dashSpeedHash = Animator.StringToHash("DashSpeed");
 
-        protected void Update()
+        protected override void Start()
         {
-            // base.Update();
+            base.Start();
+            PlayerEvent.OnPlayerJump += JumpEffect;
+            // PlayerEvent.OnPlayerLand += JumpEffect;
+            PlayerEvent.OnPlayerDash += DashEffect;
+            PlayerEvent.OnPlayerTuck += TuckEffect;
+        }
+
+        private void Update()
+        {
             float lActualSpeed = ActualMoveSpeed;
 
             speedText.text = lActualSpeed.ToString("F1");
@@ -40,17 +48,12 @@ namespace Com.IsartDigital
             deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
         }
 
-        protected override void FixedUpdate()
-        {
-            base.FixedUpdate();
-        }
-
-        protected void Jump()
+        private void JumpEffect()
         {
             visualAnimator.Play("KickFlip");
         }
 
-        protected void Dash(float pDashDirection)
+        private void DashEffect(float pDashDirection)
         {
             PlayDashAnimation(pDashDirection);
         }
@@ -63,6 +66,11 @@ namespace Com.IsartDigital
 
             visualAnimator.SetFloat(dashSpeedHash, lSpeed);
             visualAnimator.Play("Dash", 0, lStartTime);
+        }
+
+        private void TuckEffect(bool pIsTuck)
+        {
+
         }
     }
 }

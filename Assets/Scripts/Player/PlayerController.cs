@@ -5,7 +5,7 @@ using Com.IsartDigital.StateMachine;
 
 // Author : Romain Chevalier
 
-namespace Com.IsartDigital
+namespace Com.IsartDigital.player
 {
     [RequireComponent(typeof(Rigidbody))]
     public class PlayerController : MonoBehaviour
@@ -64,6 +64,7 @@ namespace Com.IsartDigital
         [Header("Dash")]
         public int dashNumber = 2;
         public float dashForce = 50f;
+        public float forwardDashMultiplier = 1.5f;
         public float dashJumpForce = 8f;
         public float timeBeforeNewDash = 0.3f;
         public int numberOfDash;
@@ -103,7 +104,7 @@ namespace Com.IsartDigital
         public float BufferedDashDirection => bufferedDashDirection;
 
 
-        protected float ActualMoveSpeed
+        public float ActualMoveSpeed
         {
             get
             {
@@ -159,6 +160,8 @@ namespace Com.IsartDigital
 
             UpdateCurrentMoveSpeed();
             ApplyGravity();
+
+            TryTuck();
         }
         #endregion
         #region Ground Check
@@ -373,6 +376,26 @@ namespace Com.IsartDigital
             //     gravityMultiply = 1f;
             //     skateVisual.transform.localScale = Vector3.one;
             // }
+        }
+
+        private void TryTuck()
+        {
+            if (!tuckRequested) return;
+
+            isTuck = !isTuck;
+            if (isTuck)
+            {
+                gravityMultiply = gravityPullMultiply;
+                Tuck();
+            }
+            else
+            {
+                gravityMultiply = 1f;
+                skateVisual.transform.localScale = Vector3.one;
+            }
+
+            PlayerEvent.OnPlayerTuck?.Invoke(isTuck);
+            ConsumeTuckRequest();
         }
 
         protected virtual void Tuck()

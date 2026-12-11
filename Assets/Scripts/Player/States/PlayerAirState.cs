@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Author : Romain Chevalier
 
-namespace Com.IsartDigital
+namespace Com.IsartDigital.player
 {
     public class PlayerAirState : IState
     {
@@ -75,21 +75,32 @@ namespace Com.IsartDigital
             }
             if (player.numberOfDash <= 0) return;
 
-            Dash();
+            float lDashDirection = player.HasDashBuffer ? player.BufferedDashDirection : player.currentStickDirection.x;
+            Dash(lDashDirection);
 
+            PlayerEvent.OnPlayerDash?.Invoke(lDashDirection);
             player.ConsumeDashBuffer();
             player.ConsumeJumpBuffer();
             player.numberOfDash--;
         }
 
-        private void Dash()
+        private void Dash(float pDirection)
         {
-            Vector3 lDashDirection = new Vector3(player.BufferedDashDirection, 0, 1);
+            Vector3 lDashDirection = new Vector3(pDirection, 0f, 1f).normalized;
             lDashDirection = rb.transform.rotation * lDashDirection;
 
-            rb.AddForce(lDashDirection * player.dashForce, ForceMode.Impulse);
+            float lForwardFactor = 1f - Mathf.Clamp01(Mathf.Abs(pDirection));
+            float lDashForce = player.dashForce * Mathf.Lerp(1f, player.forwardDashMultiplier, lForwardFactor);
+
+            rb.AddForce(lDashDirection * lDashForce, ForceMode.Impulse);
             // Jump
             rb.AddForce(rb.transform.up * player.dashJumpForce, ForceMode.Impulse);
+
+            player.currentMoveSpeed = Mathf.Clamp(
+                Mathf.Max(player.currentMoveSpeed, player.ActualMoveSpeed),
+                player.minSpeed,
+                player.maxSpeed
+            );
         }
         #endregion
 

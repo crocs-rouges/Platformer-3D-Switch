@@ -1,10 +1,9 @@
 using UnityEngine;
 using Com.IsartDigital.StateMachine;
-using Com.IsartDigital.Utils;
 
 // Author : Romain Chevalier
 
-namespace Com.IsartDigital
+namespace Com.IsartDigital.player
 {
     public class PlayerGroundState : IState
     {
@@ -119,6 +118,7 @@ namespace Com.IsartDigital
 
             Jump();
 
+            PlayerEvent.OnPlayerJump?.Invoke();
             player.hasJump = true;
             player.ConsumeJumpBuffer();
 

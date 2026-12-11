@@ -40,7 +40,6 @@ namespace Com.IsartDigital.Input
         [Header("Player Tuck")]
         public static Action OnPlayerTuck { get; set; }
         private InputAction playerTuckInput;
-        private bool isTuck = false;
 
         [Header("Player Dash")]
         public static Action<float> OnPlayerDash { get; set; }
@@ -158,18 +157,8 @@ namespace Com.IsartDigital.Input
 
         private void UpdatePlayerTuck()
         {
-            if (playerTuckInput.ReadValue<float>() == 1)
-            {
-                if (isTuck) return;
-                isTuck = true;
+            if (playerTuckInput.WasPressedThisFrame() || playerTuckInput.WasReleasedThisFrame())
                 OnPlayerTuck?.Invoke();
-            }
-            else
-            {
-                if (!isTuck) return;
-                isTuck = false;
-                OnPlayerTuck?.Invoke();
-            }
         }
 
         private void UpdatePlayerDash()
