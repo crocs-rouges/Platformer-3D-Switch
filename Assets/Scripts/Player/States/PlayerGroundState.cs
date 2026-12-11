@@ -12,7 +12,6 @@ namespace Com.IsartDigital
         private PlayerController player;
         private Vector3 slopeCamForward;
         private Vector3 slopeMoveDirection;
-        private float rotationFactor;
 
         public PlayerGroundState(PlayerController pPlayer, Rigidbody pRB)
         {
@@ -38,13 +37,10 @@ namespace Com.IsartDigital
             }
             TryJump();
 
-            rotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, player.rotationSpeed) * Time.fixedDeltaTime);
-
-
             player.jumpCoolDownTimer -= Time.deltaTime;
             Move();
-            RotatePlayer();
-            RotateSkateVisuals();
+            player.RotatePlayer(slopeCamForward, player.groundNormal);
+            player.RotateSkateVisuals(slopeCamForward, slopeMoveDirection, player.groundNormal);
             UpdateCurrentMoveSpeed();
             SpeedControl();
         }
@@ -77,34 +73,6 @@ namespace Com.IsartDigital
             // Apply movement
             rb.AddForce(slopeMoveDirection.normalized * player.currentMoveSpeed
                 * PlayerController.FORCE_MULTIPLIER, ForceMode.Force);
-        }
-
-        private void RotatePlayer()
-        {
-            if (slopeCamForward.sqrMagnitude < 0.001f) return;
-
-            Quaternion lTargetRotation = Quaternion.LookRotation(slopeCamForward.normalized, player.groundNormal);
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation, lTargetRotation, rotationFactor));
-        }
-
-        private void RotateSkateVisuals()
-        {
-            if (player.skateVisual == null || slopeCamForward.sqrMagnitude < 0.001f
-                || slopeMoveDirection.sqrMagnitude < 0.001f) return;
-
-            float lLocalYaw = Vector3.SignedAngle(slopeCamForward.normalized, slopeMoveDirection.normalized, player.groundNormal);
-
-            player.skateVisualRotationAmplitude = Mathf.InverseLerp(player.minSpeed, 60f, player.currentMoveSpeed);
-
-            player.skateVisualRotationAmplitude = Mathf.Clamp(player.skateVisualRotationAmplitude,
-                 player.minSkateRotationAmplitude, player.maxSkateRotationAmplitude);
-
-            lLocalYaw *= player.skateVisualRotationAmplitude;
-
-            Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
-
-            player.skateVisual.transform.localRotation = Quaternion.Slerp(
-                player.skateVisual.transform.localRotation, lTargetVisualLocalRotation, rotationFactor);
         }
 
         private void SpeedControl()

@@ -290,6 +290,34 @@ namespace Com.IsartDigital
                 return;
             }
         }
+
+        public void RotatePlayer(Vector3 pForward, Vector3 pUp)
+        {
+            if (pForward.sqrMagnitude < 0.001f) return;
+
+            float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
+            Quaternion lTargetRotation = Quaternion.LookRotation(pForward.normalized, pUp);
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, lTargetRotation, lRotationFactor));
+        }
+
+        public void RotateSkateVisuals(Vector3 pForward, Vector3 pMoveDirection, Vector3 pUp)
+        {
+            if (skateVisual == null || pForward.sqrMagnitude < 0.001f
+                || pMoveDirection.sqrMagnitude < 0.001f) return;
+
+            float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
+            float lLocalYaw = Vector3.SignedAngle(pForward.normalized, pMoveDirection.normalized, pUp);
+
+            skateVisualRotationAmplitude = Mathf.InverseLerp(minSpeed, 60f, currentMoveSpeed);
+            skateVisualRotationAmplitude = Mathf.Clamp(skateVisualRotationAmplitude,
+                minSkateRotationAmplitude, maxSkateRotationAmplitude);
+
+            lLocalYaw *= skateVisualRotationAmplitude;
+
+            Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
+            skateVisual.transform.localRotation = Quaternion.Slerp(
+                skateVisual.transform.localRotation, lTargetVisualLocalRotation, lRotationFactor);
+        }
         #endregion
         #region Gravity
         private void ApplyGravity()

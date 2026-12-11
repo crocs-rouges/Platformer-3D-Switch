@@ -10,6 +10,8 @@ namespace Com.IsartDigital
 
         private Rigidbody rb;
         private PlayerController player;
+        private Vector3 airCamForward;
+        private Vector3 airMoveDirection;
 
         public PlayerAirState(PlayerController pPlayer, Rigidbody pRB)
         {
@@ -31,11 +33,24 @@ namespace Com.IsartDigital
             rb.linearDamping = 0f;
             player.coyoteTimeTimer -= Time.fixedDeltaTime;
             Move();
+            player.RotatePlayer(airCamForward, player.groundNormal);
+            player.RotateSkateVisuals(airCamForward, airMoveDirection, player.groundNormal);
             SpeedControl();
         }
 
         private void Move()
         {
+            Vector3 lCamForward = player.cameraOrientation.forward;
+            lCamForward.y = 0f;
+            lCamForward.Normalize();
+
+            airCamForward = Vector3.ProjectOnPlane(lCamForward, player.groundNormal);
+            if (airCamForward.sqrMagnitude < 0.001f)
+                airCamForward = Vector3.ProjectOnPlane(player.transform.forward, player.groundNormal);
+
+            airMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, player.groundNormal);
+            if (airMoveDirection.sqrMagnitude < 0.001f) airMoveDirection = airCamForward;
+
             rb.AddForce(player.currentMoveDirection.normalized * player.currentMoveSpeed
                 * PlayerController.FORCE_MULTIPLIER * player.airMultiplier, ForceMode.Force);
         }
