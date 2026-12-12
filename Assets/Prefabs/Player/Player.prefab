@@ -324,7 +324,7 @@ MonoBehaviour:
   gravityMultiply: 1
   gravityPullMultiply: 3
   groundStickForce: 20
-  downhillAcceleration: 5
+  downhillAcceleration: 8
   uphillDecceleration: 12
   minSpeedAcceleration: 30
   flatRollingFriction: 0.5
@@ -356,7 +356,7 @@ MonoBehaviour:
   jumpCoolDownTimer: 0
   hasJump: 0
   perfectJumpThreshold: 0.6
-  perfectJumpSpeedMultiply: 0.1
+  perfectJumpSpeedMultiply: 0.15
   dashNumber: 2
   dashForce: 12
   forwardDashMultiplier: 1
@@ -364,7 +364,7 @@ MonoBehaviour:
   timeBeforeNewDash: 0.3
   numberOfDash: 0
   dashCoolDown: 0
-  playerHeight: 0.7
+  playerHeight: 1
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64

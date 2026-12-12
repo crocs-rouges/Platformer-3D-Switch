@@ -91,8 +91,7 @@ namespace Com.IsartDigital.player
             targetAirForward = Vector3.ProjectOnPlane(airForward, player.groundNormal);
             if (targetAirForward.sqrMagnitude < 0.001f)
                 targetAirForward = Vector3.ProjectOnPlane(player.transform.forward, player.groundNormal);
-            if (targetAirForward.sqrMagnitude < 0.001f)
-                targetAirForward = player.transform.forward;
+            if (targetAirForward.sqrMagnitude < 0.001f) targetAirForward = player.transform.forward;
 
             Vector3 lForwardNormalized = targetAirForward.normalized;
             Vector3 lAirRight = Vector3.Cross(player.groundNormal, lForwardNormalized);
