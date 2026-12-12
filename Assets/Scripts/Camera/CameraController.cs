@@ -69,8 +69,14 @@ namespace Com.IsartDigital
 
         private void ChangeCamera(bool pIsTuck)
         {
-            cinemachineOrbitalFollow.gameObject.SetActive(!pIsTuck);
-            cinemachineTuckCamera.gameObject.SetActive(pIsTuck);
+            CinemachineOrbitalFollow lSourceCamera = pIsTuck ? cinemachineOrbitalFollow : cinemachineTuckCamera;
+            CinemachineOrbitalFollow lTargetCamera = pIsTuck ? cinemachineTuckCamera : cinemachineOrbitalFollow;
+
+            lTargetCamera.HorizontalAxis.Value = lSourceCamera.HorizontalAxis.Value;
+            lTargetCamera.VerticalAxis.Value = lSourceCamera.VerticalAxis.Value;
+
+            // cinemachineOrbitalFollow.gameObject.SetActive(!pIsTuck);
+            // cinemachineTuckCamera.gameObject.SetActive(pIsTuck);
         }
     }
 }
