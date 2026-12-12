@@ -64,5 +64,7 @@ namespace Com.IsartDigital.Utils
         }
 
         public static float GetSmoothFactor(float pSpeed) => 1f - Mathf.Exp(-Mathf.Max(0f, pSpeed) * Time.deltaTime);
+
+        public static float GetFixedSmoothFactor(float pSpeed) => 1f - Mathf.Exp(-Mathf.Max(0f, pSpeed) * Time.fixedDeltaTime);
     }
 }

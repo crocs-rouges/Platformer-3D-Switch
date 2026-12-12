@@ -23,8 +23,6 @@ namespace Com.IsartDigital.player
             rb.linearDamping = player.groundDrag;
             player.numberOfDash = player.dashNumber;
             player.coyoteTimeTimer = player.jumpCoyoteTime;
-
-            player.jumpCoolDownTimer = player.jumpCooldown;
             player.hasJump = false;
         }
         public void UpdateState()
@@ -35,11 +33,12 @@ namespace Com.IsartDigital.player
                 return;
             }
             TryJump();
+            if (player.stateMachineManager.CurrentState != this) return;
 
-            player.jumpCoolDownTimer -= Time.deltaTime;
             Move();
             player.RotatePlayer(slopeCamForward, player.groundNormal);
             player.RotateSkateVisuals(slopeCamForward, slopeMoveDirection, player.groundNormal);
+            ApplyGravity();
             UpdateCurrentMoveSpeed();
             SpeedControl();
         }
@@ -51,6 +50,8 @@ namespace Com.IsartDigital.player
 
         private void Move()
         {
+            if (player.cameraOrientation == null) return;
+
             // Get camera forward and right vectors
             Vector3 lCamForward = player.cameraOrientation.forward;
             Vector3 lCamRight = player.cameraOrientation.right;
@@ -96,20 +97,30 @@ namespace Com.IsartDigital.player
 
             // Go Down
             if (lAngleDot > PlayerController.GROUND_ANGLE_THRESHOLD)
-                player.currentMoveSpeed += lAngleDot * player.downhillAcceleration * Time.fixedDeltaTime;
+                player.currentMoveSpeed += lAngleDot * player.downhillAcceleration * player.gravityMultiply * Time.fixedDeltaTime;
 
             // Go Up
             else if (lAngleDot < -PlayerController.GROUND_ANGLE_THRESHOLD)
-                player.currentMoveSpeed -= Mathf.Abs(lAngleDot) * player.uphillDecceleration * Time.fixedDeltaTime;
+                player.currentMoveSpeed -= Mathf.Abs(lAngleDot) * player.uphillDecceleration * player.gravityMultiply * Time.fixedDeltaTime;
 
             player.currentMoveSpeed = Mathf.Clamp(player.currentMoveSpeed, player.minSpeed, player.maxSpeed);
+        }
+
+        private void ApplyGravity()
+        {
+            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, player.groundNormal);
+            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
+
+            if (Mathf.Abs(lAngleDot) <= PlayerController.GROUND_ANGLE_THRESHOLD)
+                rb.AddForce(Vector3.down * player.gravityForce, ForceMode.Force);
+            else rb.AddForce(Vector3.down * player.gravityForce * player.gravityMultiply, ForceMode.Force);
 
         }
         #region Jump
         public void TryJump()
         {
-            if (!player.HasJumpBuffer || player.coyoteTimeTimer <= 0
-                || player.jumpCoolDownTimer > 0) return;
+            if (!player.HasJumpBuffer || player.coyoteTimeTimer <= 0f
+                || player.jumpCoolDownTimer > 0f) return;
             if (player.hasJump)
             {
                 player.airState.TryDash();
@@ -120,16 +131,24 @@ namespace Com.IsartDigital.player
 
             PlayerEvent.OnPlayerJump?.Invoke();
             player.hasJump = true;
+            player.jumpCoolDownTimer = player.jumpCooldown;
             player.ConsumeJumpBuffer();
+            player.StartJumpGroundGrace();
 
             player.stateMachineManager.ChangeState(player.airState);
         }
 
         private void Jump()
         {
-            // Reset Y velocity before jumping
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            rb.AddForce(player.transform.up * player.jumpForce, ForceMode.Impulse);
+            rb.linearDamping = 0f;
+
+            Vector3 lVelocity = rb.linearVelocity;
+            float lUpwardCarry = lVelocity.y > 0f
+                ? Mathf.Min(lVelocity.y * 0.35f, player.jumpForce * 0.5f)
+                : 0f;
+            float lJumpVelocity = player.jumpForce / Mathf.Max(0.01f, rb.mass);
+            lVelocity.y = lUpwardCarry + lJumpVelocity;
+            rb.linearVelocity = lVelocity;
         }
         #endregion
     }

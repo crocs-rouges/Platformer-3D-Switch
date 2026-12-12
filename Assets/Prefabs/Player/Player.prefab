@@ -352,7 +352,7 @@ MonoBehaviour:
   timeBeforeNewDash: 0.3
   numberOfDash: 0
   dashCoolDown: 0
-  playerHeight: 1.2
+  playerHeight: 0.7
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64

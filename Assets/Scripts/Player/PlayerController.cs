@@ -31,6 +31,7 @@ namespace Com.IsartDigital.player
         public const float MIN_SPEED_EPSILON_SQR = 0.0001f;
 
         [Header("Movement")]
+        public float directionMultiplyer = 0.4f;
         public float minSpeed = 10f;
         public float maxSpeed = 200f;
         public float groundDrag;
@@ -54,12 +55,15 @@ namespace Com.IsartDigital.player
         public float jumpForce = 25f;
         public float jumpCooldown = 0.3f;
         public float airMultiplier = 0.2f;
+        public float maxAirStrafeSpeed = 40f;
         public float rotationSpeed = 10f;
         public float cameraRotationPlayerSmoothFactor = 80f;
         public float jumpCoyoteTime = 0.3f;
+        public float jumpGroundCheckDelay = 0.1f;
         public float coyoteTimeTimer;
         public float jumpCoolDownTimer;
         public bool hasJump;
+        private float jumpGroundCheckTimer;
 
         [Header("Dash")]
         public int dashNumber = 2;
@@ -77,7 +81,7 @@ namespace Com.IsartDigital.player
         public float slopeAlignSpeed = 12f;
         public float airAlignSpeed = 4f;
         public float minWalkableNormalY = 0.2f;
-        public const float GROUND_RAY_OFFSET = 0.3f;
+        public const float GROUND_RAY_OFFSET = 0.15f;
         public const float GROUND_RAY_START_HEIGHT = 0.25f;
         public const float HALF_HEIGHT_MULTIPLIER = 0.5f;
         public static readonly float[] groundRaySigns = { -1f, 0f, 1f };
@@ -96,11 +100,12 @@ namespace Com.IsartDigital.player
         private float jumpBufferTimer;
         private float dashBufferTimer;
         private float bufferedDashDirection;
-        private bool tuckRequested;
+        private bool requestedTuckState;
+        protected float currentVisualYaw;
 
         public bool HasJumpBuffer => jumpBufferTimer > 0f;
         public bool HasDashBuffer => dashBufferTimer > 0f;
-        public bool HasTuckRequest => tuckRequested;
+        public bool HasTuckRequest => requestedTuckState;
         public float BufferedDashDirection => bufferedDashDirection;
 
 
@@ -135,13 +140,18 @@ namespace Com.IsartDigital.player
             InputManager.OnPlayerMovement += SetMovementDirection;
             InputManager.OnPlayerJump += BufferJump;
             InputManager.OnPlayerDash += BufferDash;
-            InputManager.OnPlayerTuck += BufferTuck;
+            InputManager.OnPlayerTuck += SetTuckState;
 
             groundState = new PlayerGroundState(this, rb);
             airState = new PlayerAirState(this, rb);
 
             stateMachineManager = new StateMachineManager();
             stateMachineManager.ChangeState(airState);
+        }
+
+        protected virtual void LateUpdate()
+        {
+            ApplySkateVisualRotation(Quaternion.identity);
         }
 
         private void SetMovementDirection(Vector2 pDirection)
@@ -152,6 +162,14 @@ namespace Com.IsartDigital.player
 
         protected virtual void FixedUpdate()
         {
+            if (!canMove)
+            {
+                requestedTuckState = false;
+                TryTuck();
+                return;
+            }
+
+            UpdateTimers();
             UpdateInputBuffer();
             UpdateMoveDirection();
             UpdateGroundCheck();
@@ -159,14 +177,37 @@ namespace Com.IsartDigital.player
             stateMachineManager.UpdateState();
 
             UpdateCurrentMoveSpeed();
-            ApplyGravity();
-
             TryTuck();
+        }
+
+        private void UpdateTimers()
+        {
+            if (jumpCoolDownTimer > 0f) jumpCoolDownTimer -= Time.fixedDeltaTime;
+            if (dashCoolDown > 0f) dashCoolDown -= Time.fixedDeltaTime;
+            if (jumpGroundCheckTimer > 0f) jumpGroundCheckTimer -= Time.fixedDeltaTime;
+        }
+
+        public void StartJumpGroundGrace()
+        {
+            jumpGroundCheckTimer = jumpGroundCheckDelay;
+            isGrounded = false;
+            collisionNormalSum = Vector3.zero;
+            collisionNormalCount = 0;
         }
         #endregion
         #region Ground Check
         private void UpdateGroundCheck()
         {
+            if (jumpGroundCheckTimer > 0f)
+            {
+                isGrounded = false;
+                collisionNormalSum = Vector3.zero;
+                collisionNormalCount = 0;
+
+                float lGraceAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, airAlignSpeed) * Time.fixedDeltaTime);
+                groundNormal = Vector3.Slerp(groundNormal, Vector3.up, lGraceAlignFactor).normalized;
+                return;
+            }
             float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET + GROUND_RAY_START_HEIGHT;
             Vector3 lRayUp = isGrounded ? transform.up : Vector3.up;
             Vector3 lRayDown = -lRayUp;
@@ -215,17 +256,6 @@ namespace Com.IsartDigital.player
             groundNormal = Vector3.Slerp(groundNormal, lTargetNormal, lAlignFactor).normalized;
             Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
         }
-        private void EnterGround()
-        {
-            coyoteTimeTimer = jumpCoyoteTime;
-            numberOfDash = dashNumber;
-            jumpCoolDownTimer = jumpCooldown;
-            hasJump = false;
-        }
-
-        private void ExitGround()
-        {
-        }
         #endregion
         #region Collision
         private void OnCollisionEnter(Collision pCollision) => ProcessCollision(pCollision);
@@ -243,8 +273,10 @@ namespace Com.IsartDigital.player
             for (int lIndex = 0; lIndex < lContactCount; lIndex++)
             {
                 Vector3 lContactNormal = pCollision.GetContact(lIndex).normal;
+                bool lIsContiniousSlope = Vector3.Dot(groundNormal, lContactNormal) > 0.5;
 
-                if (lContactNormal.y >= minWalkableNormalY)
+                if (lContactNormal.y >= minWalkableNormalY
+                    || (lIsGroundLayer && lIsContiniousSlope))
                 {
                     if (lIsGroundLayer)
                     {
@@ -260,12 +292,6 @@ namespace Com.IsartDigital.player
         }
         #endregion
         #region Movement
-        private void TryMove()
-        {
-            if (cameraOrientation == null) return;
-            UpdateMoveDirection();
-        }
-
         protected virtual void UpdateMoveDirection()
         {
             if (cameraOrientation == null) return;
@@ -281,17 +307,15 @@ namespace Com.IsartDigital.player
             lCamRight.Normalize();
 
             // Calculate movement direction relative to camera
-            targetMoveDirection = lCamForward + lCamRight * currentStickDirection.x;
-            currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetSmoothFactor(cameraRotationPlayerSmoothFactor));
+            targetMoveDirection = lCamForward + lCamRight * (currentStickDirection.x * directionMultiplyer);
+            currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetFixedSmoothFactor(cameraRotationPlayerSmoothFactor));
         }
         private void UpdateCurrentMoveSpeed()
         {
-            if (isBlockedByWall)
-            {
-                currentMoveSpeed = Mathf.Min(currentMoveSpeed, ActualMoveSpeed);
-                isBlockedByWall = false;
-                return;
-            }
+            if (!isBlockedByWall) return;
+
+            currentMoveSpeed = Mathf.Min(currentMoveSpeed, ActualMoveSpeed);
+            isBlockedByWall = false;
         }
 
         public void RotatePlayer(Vector3 pForward, Vector3 pUp)
@@ -316,21 +340,13 @@ namespace Com.IsartDigital.player
                 minSkateRotationAmplitude, maxSkateRotationAmplitude);
 
             lLocalYaw *= skateVisualRotationAmplitude;
-
-            Quaternion lTargetVisualLocalRotation = Quaternion.Euler(0f, lLocalYaw, 0f);
-            skateVisual.transform.localRotation = Quaternion.Slerp(
-                skateVisual.transform.localRotation, lTargetVisualLocalRotation, lRotationFactor);
+            currentVisualYaw = Mathf.LerpAngle(currentVisualYaw, lLocalYaw, lRotationFactor);
         }
-        #endregion
-        #region Gravity
-        private void ApplyGravity()
-        {
-            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(currentMoveDirection, groundNormal);
-            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
 
-            if (lAngleDot > -GROUND_ANGLE_THRESHOLD || (lAngleDot < GROUND_ANGLE_THRESHOLD))
-                rb.AddForce(Vector3.down * gravityForce, ForceMode.Force);
-            else rb.AddForce(Vector3.down * gravityForce * gravityMultiply, ForceMode.Force);
+        protected void ApplySkateVisualRotation(Quaternion pOverlayRotation)
+        {
+            if (skateVisual == null) return;
+            skateVisual.transform.localRotation = Quaternion.Euler(0f, currentVisualYaw, 0f) * pOverlayRotation;
         }
         #endregion
         #region Input Buffer
@@ -340,10 +356,17 @@ namespace Com.IsartDigital.player
             if (dashBufferTimer > 0f) dashBufferTimer -= Time.fixedDeltaTime;
         }
 
-        private void BufferJump() => jumpBufferTimer = inputBufferDuration;
-        private void BufferTuck() => tuckRequested = true;
+        private void BufferJump()
+        {
+            if (!canMove) return;
+            jumpBufferTimer = inputBufferDuration;
+        }
+
+        private void SetTuckState(bool pIsTuck) => requestedTuckState = canMove && pIsTuck;
+
         private void BufferDash(float pDashDirection)
         {
+            if (!canMove) return;
             dashBufferTimer = inputBufferDuration;
             bufferedDashDirection = pDashDirection;
         }
@@ -360,24 +383,30 @@ namespace Com.IsartDigital.player
 
         private void TryTuck()
         {
-            if (!tuckRequested) return;
+            if (isTuck == requestedTuckState) return;
 
-            isTuck = !isTuck;
-            if (isTuck) gravityMultiply = gravityPullMultiply;
-            else gravityMultiply = 1f;
+            isTuck = requestedTuckState;
+            gravityMultiply = isTuck ? gravityPullMultiply : 1f;
 
             PlayerEvent.OnPlayerTuck?.Invoke(isTuck);
-            ConsumeTuckRequest();
         }
 
         public void ConsumeJumpBuffer() => jumpBufferTimer = 0f;
         public void ConsumeDashBuffer() => dashBufferTimer = 0f;
-        public void ConsumeTuckRequest() => tuckRequested = false;
+        public void ConsumeTuckRequest() => requestedTuckState = false;
         #endregion
         #region Kill
         public void Kill()
         {
             canMove = false;
+        }
+
+        protected virtual void OnDestroy()
+        {
+            InputManager.OnPlayerMovement -= SetMovementDirection;
+            InputManager.OnPlayerJump -= BufferJump;
+            InputManager.OnPlayerDash -= BufferDash;
+            InputManager.OnPlayerTuck -= SetTuckState;
         }
         #endregion
     }

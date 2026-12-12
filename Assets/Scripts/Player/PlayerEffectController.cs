@@ -12,6 +12,9 @@ namespace Com.IsartDigital.player
 
         [Header("Rotation")]
         [SerializeField] private float maxDeckTiltAngle = 15f;
+        [SerializeField] private float deckTiltSmoothSpeed = 12f;
+        private Quaternion deckBaseLocalRotation = Quaternion.identity;
+        private float currentDeckTilt;
 
         [Header("Dash")]
         private static readonly int dashSpeedHash = Animator.StringToHash("DashSpeed");
@@ -38,6 +41,8 @@ namespace Com.IsartDigital.player
         protected override void Start()
         {
             base.Start();
+            if (deck != null) deckBaseLocalRotation = deck.transform.localRotation;
+
             PlayerEvent.OnPlayerJump += JumpEffect;
             // PlayerEvent.OnPlayerLand += JumpEffect;
             PlayerEvent.OnPlayerDash += DashEffect;
@@ -57,18 +62,31 @@ namespace Com.IsartDigital.player
         {
             float lActualSpeed = ActualMoveSpeed;
 
-            speedText.text = lActualSpeed.ToString("F1");
-            float lValue = Mathf.InverseLerp(0, maxSpeed, lActualSpeed);
-            valueSlider.transform.localScale = new Vector3(lValue, 1f, 1f);
+            if (speedText != null)
+                speedText.text = lActualSpeed.ToString("F1");
+
+            if (valueSlider != null)
+            {
+                float lValue = Mathf.InverseLerp(0, maxSpeed, lActualSpeed);
+                valueSlider.transform.localScale = new Vector3(lValue, 1f, 1f);
+            }
 
             // Send Speed to Camera
             float lSpeedValue = Mathf.InverseLerp(minSpeed, maxSpeed, lActualSpeed);
             CameraController.OnCameraZoomChangeFactor?.Invoke(lSpeedValue);
 
-            // Tilt Deck
-            float lTiltAngle = -currentStickDirection.x * lActualSpeed;
-            lTiltAngle = Mathf.Clamp(lTiltAngle, -maxDeckTiltAngle, maxDeckTiltAngle);
-            deck.transform.localEulerAngles = new Vector3(0, 0, lTiltAngle);
+            // Tilt Deck smoothly while preserving its base local rotation
+            if (deck != null)
+            {
+                float lSpeedFactor = Mathf.Clamp01(lActualSpeed / Mathf.Max(1f, minSpeed * 3f));
+                float lTargetTiltAngle = Mathf.Clamp(
+                    -currentStickDirection.x * maxDeckTiltAngle * lSpeedFactor,
+                    -maxDeckTiltAngle,
+                    maxDeckTiltAngle
+                );
+                currentDeckTilt = Mathf.Lerp(currentDeckTilt, lTargetTiltAngle, Time.deltaTime * deckTiltSmoothSpeed);
+                deck.transform.localRotation = deckBaseLocalRotation * Quaternion.Euler(0f, 0f, currentDeckTilt);
+            }
 
             // Set Treshold 
             if (!hasInvokeTresHold && lActualSpeed >= maxSpeed / 2f)
@@ -84,6 +102,36 @@ namespace Com.IsartDigital.player
 
             // Update Outline based on Tuck & Ground Normal
             UpdateTuckOutline();
+            UpdateDashAnimationExit();
+        }
+
+        protected override void LateUpdate()
+        {
+            Quaternion lAnimRotation = Quaternion.identity;
+            if (skateVisual != null && visualAnimator != null && visualAnimator.isActiveAndEnabled)
+            {
+                AnimatorStateInfo lStateInfo = visualAnimator.GetCurrentAnimatorStateInfo(0);
+                if (!lStateInfo.IsName("Idle") || visualAnimator.IsInTransition(0))
+                    lAnimRotation = skateVisual.transform.localRotation;
+            }
+
+            ApplySkateVisualRotation(lAnimRotation);
+        }
+
+        private void UpdateDashAnimationExit()
+        {
+            if (visualAnimator == null || !visualAnimator.isActiveAndEnabled) return;
+            if (visualAnimator.IsInTransition(0)) return;
+
+            AnimatorStateInfo lStateInfo = visualAnimator.GetCurrentAnimatorStateInfo(0);
+            if (!lStateInfo.IsName("Dash")) return;
+
+            bool lIsReverse = visualAnimator.GetFloat(dashSpeedHash) < 0f;
+            if ((!lIsReverse && lStateInfo.normalizedTime >= 1f)
+                || (lIsReverse && lStateInfo.normalizedTime <= 0f))
+            {
+                visualAnimator.CrossFade("Idle", 0.05f);
+            }
         }
 
         private void UpdateTuckOutline()
@@ -124,17 +172,21 @@ namespace Com.IsartDigital.player
 
         private void JumpEffect()
         {
-            visualAnimator.Play("KickFlip");
+            if (visualAnimator != null)
+                visualAnimator.Play("KickFlip", 0, 0f);
         }
 
         private void DashEffect(float pDashDirection)
         {
             PlayDashAnimation(pDashDirection);
-            dashParticle.Play();
+            if (dashParticle != null)
+                dashParticle.Play();
         }
 
         private void PlayDashAnimation(float pDashDirection)
         {
+            if (visualAnimator == null) return;
+
             bool lIsReverse = pDashDirection < 0f;
             float lSpeed = lIsReverse ? -1f : 1f;
             float lStartTime = lIsReverse ? 1f : 0f;
@@ -147,25 +199,31 @@ namespace Com.IsartDigital.player
         {
             if (!pIsTuck)
             {
-                skateVisual.transform.localScale = Vector3.one;
+                if (skateVisual != null)
+                    skateVisual.transform.localScale = Vector3.one;
                 if (outlineMat != null)
                     outlineMat.SetFloat(outlineThicknessID, 0f);
                 return;
             }
 
             // Squash for Tuck
-            Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
-            skateVisual.transform.localScale = lSquash;
+            if (skateVisual != null)
+            {
+                Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
+                skateVisual.transform.localScale = lSquash;
+            }
         }
 
         private void SpeedThresHold(bool pActivate)
         {
+            if (speedParticle == null) return;
             if (pActivate) speedParticle.Play();
             else speedParticle.Stop();
         }
 
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
+            base.OnDestroy();
             PlayerEvent.OnPlayerJump -= JumpEffect;
             PlayerEvent.OnPlayerDash -= DashEffect;
             PlayerEvent.OnPlayerTuck -= TuckEffect;

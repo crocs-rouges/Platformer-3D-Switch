@@ -38,8 +38,9 @@ namespace Com.IsartDigital.Input
         private InputAction playerJumpInput;
 
         [Header("Player Tuck")]
-        public static Action OnPlayerTuck { get; set; }
+        public static Action<bool> OnPlayerTuck { get; set; }
         private InputAction playerTuckInput;
+        private bool isTuckPressed;
 
         [Header("Player Dash")]
         public static Action<float> OnPlayerDash { get; set; }
@@ -81,13 +82,18 @@ namespace Com.IsartDigital.Input
             StartInput(ref mouseLookCameraInput, PLAYER, "Look");
         }
         #endregion
-        protected virtual void LateUpdate()
+        protected virtual void Update()
         {
             UpdatePauseGame();
 
             if (Time.timeScale == 0f)
             {
                 SetMouseLookingState(false);
+                if (isTuckPressed)
+                {
+                    isTuckPressed = false;
+                    OnPlayerTuck?.Invoke(false);
+                }
                 return;
             }
             else SetMouseLookingState(true);
@@ -157,8 +163,11 @@ namespace Com.IsartDigital.Input
 
         private void UpdatePlayerTuck()
         {
-            if (playerTuckInput.WasPressedThisFrame() || playerTuckInput.WasReleasedThisFrame())
-                OnPlayerTuck?.Invoke();
+            bool lIsPressed = playerTuckInput.IsPressed();
+            if (lIsPressed == isTuckPressed) return;
+
+            isTuckPressed = lIsPressed;
+            OnPlayerTuck?.Invoke(isTuckPressed);
         }
 
         private void UpdatePlayerDash()

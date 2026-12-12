@@ -13,6 +13,8 @@ namespace Com.IsartDigital
     {
         [SerializeField] private CinemachineOrbitalFollow cinemachineOrbitalFollow;
         [SerializeField] private CinemachineOrbitalFollow cinemachineTuckCamera;
+        private CinemachineCamera orbitalCamera;
+        private CinemachineCamera tuckCamera;
 
         public static Action<Transform> OnCameraChangeTarget { get; set; }
         #region Zoom
@@ -36,6 +38,11 @@ namespace Com.IsartDigital
         #endregion
         private void Start()
         {
+            if (cinemachineOrbitalFollow != null)
+                orbitalCamera = cinemachineOrbitalFollow.GetComponent<CinemachineCamera>();
+            if (cinemachineTuckCamera != null)
+                tuckCamera = cinemachineTuckCamera.GetComponent<CinemachineCamera>();
+
             OnCameraChangeTarget += ChangeCameraTarget;
             OnCameraZoomChangeFactor += ChangeZoom;
             PlayerEvent.OnPlayerTuck += ChangeCamera;
@@ -44,31 +51,54 @@ namespace Com.IsartDigital
             currentFOV = targetFOV;
         }
 
+        private void OnDestroy()
+        {
+            OnCameraChangeTarget -= ChangeCameraTarget;
+            OnCameraZoomChangeFactor -= ChangeZoom;
+            PlayerEvent.OnPlayerTuck -= ChangeCamera;
+        }
+
         protected virtual void Update()
         {
-            targetZoom = Math.Clamp(targetZoom, minZoom, maxZoom);
-            currentZoom = Mathf.Lerp(currentZoom, targetZoom, UsefulValues.GetSmoothFactor(zoomSmoothFactor));
-            cinemachineOrbitalFollow.Radius = currentZoom;
+            if (cinemachineOrbitalFollow != null)
+            {
+                targetZoom = Math.Clamp(targetZoom, minZoom, maxZoom);
+                currentZoom = Mathf.Lerp(currentZoom, targetZoom, UsefulValues.GetSmoothFactor(zoomSmoothFactor));
+                cinemachineOrbitalFollow.Radius = currentZoom;
+            }
 
-            targetFOV = Math.Clamp(targetFOV, minFov, maxFov);
-            currentFOV = Mathf.Lerp(currentFOV, targetFOV, UsefulValues.GetSmoothFactor(fovSmoothFactor));
-            cinemachineOrbitalFollow.GetComponent<CinemachineCamera>().Lens.FieldOfView = currentFOV;
+            if (orbitalCamera != null)
+            {
+                targetFOV = Math.Clamp(targetFOV, minFov, maxFov);
+                currentFOV = Mathf.Lerp(currentFOV, targetFOV, UsefulValues.GetSmoothFactor(fovSmoothFactor));
+                orbitalCamera.Lens.FieldOfView = currentFOV;
+            }
         }
 
         private void ChangeZoom(float pValue)
         {
-            targetZoom = Mathf.Lerp(minZoom, maxZoom, pValue);
+            float lClampedValue = Mathf.Clamp01(pValue);
+            targetZoom = Mathf.Lerp(minZoom, maxZoom, lClampedValue);
+            targetFOV = Mathf.Lerp(minFov, maxFov, lClampedValue);
         }
 
         private void ChangeCameraTarget(Transform pTarget)
         {
-            Debug.Log($"Change Camera Target");
-            cinemachineOrbitalFollow.GetComponent<CinemachineCamera>().Target.TrackingTarget = pTarget;
-            cinemachineTuckCamera.GetComponent<CinemachineCamera>().Target.TrackingTarget = pTarget;
+            if (orbitalCamera == null && cinemachineOrbitalFollow != null)
+                orbitalCamera = cinemachineOrbitalFollow.GetComponent<CinemachineCamera>();
+            if (tuckCamera == null && cinemachineTuckCamera != null)
+                tuckCamera = cinemachineTuckCamera.GetComponent<CinemachineCamera>();
+
+            if (orbitalCamera != null)
+                orbitalCamera.Target.TrackingTarget = pTarget;
+            if (tuckCamera != null)
+                tuckCamera.Target.TrackingTarget = pTarget;
         }
 
         private void ChangeCamera(bool pIsTuck)
         {
+            if (cinemachineOrbitalFollow == null || cinemachineTuckCamera == null) return;
+
             CinemachineOrbitalFollow lSourceCamera = pIsTuck ? cinemachineOrbitalFollow : cinemachineTuckCamera;
             CinemachineOrbitalFollow lTargetCamera = pIsTuck ? cinemachineTuckCamera : cinemachineOrbitalFollow;
 
