@@ -15,37 +15,43 @@ namespace Com.IsartDigital.player
         public GameObject skateVisual;
         public GameObject deck;
         public Vector3 groundNormal = Vector3.up;
+        public Vector3 rawGroundNormal = Vector3.up;
         public bool isGrounded;
+        public Vector3 lastGroundNormal = Vector3.up;
 
         [Header("Gravity")]
         public float gravityForce = 9.8f;
         public float gravityMultiply = 1f;
         public float gravityPullMultiply = 3f;
+        public float groundStickForce = 20f;
 
         [Header("Acceleration")]
         public float downhillAcceleration = 20f;
         public float uphillDecceleration = 10f;
-        public float wallRecoveryAcceleration = 25f;
+        public float minSpeedAcceleration = 30f;
+        public float flatRollingFriction = 0.5f;
+        public float overspeedDrag = 2f;
+        public float landingBoostMultiplier = 1.05f;
+        public float tuckLandingBoostMultiplier = 1.2f;
         public const float GROUND_ANGLE_THRESHOLD = 0.05f;
-        public const float WALL_DOT_THRESHOLD = -0.15f;
         public const float MIN_SPEED_EPSILON_SQR = 0.0001f;
 
         [Header("Movement")]
         public float directionMultiplyer = 0.4f;
+        public float startSpeed = 30f;
         public float minSpeed = 10f;
         public float maxSpeed = 200f;
-        public float groundDrag;
+        public float lateralGrip = 12f;
         public float minSkateRotationAmplitude = 0.2f;
         public float maxSkateRotationAmplitude = 0.9f;
         /// <summary>
         /// 1 is skate looking in move Direction
         /// </summary>
         public float skateVisualRotationAmplitude = 0.4f;
-        public const float FORCE_MULTIPLIER = 10f;
         public Vector2 currentStickDirection;
-        public float currentMoveSpeed;
         public Vector3 currentMoveDirection;
         public Vector3 targetMoveDirection;
+        public Vector3 lastAirVelocity;
         public bool canMove = true;
 
         [Header("Tuck")]
@@ -54,8 +60,7 @@ namespace Com.IsartDigital.player
         [Header("Jump")]
         public float jumpForce = 25f;
         public float jumpCooldown = 0.3f;
-        public float airMultiplier = 0.2f;
-        public float maxAirStrafeSpeed = 40f;
+        public float airStrafeAcceleration = 60f;
         public float rotationSpeed = 10f;
         public float cameraRotationPlayerSmoothFactor = 80f;
         public float jumpCoyoteTime = 0.3f;
@@ -64,6 +69,10 @@ namespace Com.IsartDigital.player
         public float jumpCoolDownTimer;
         public bool hasJump;
         private float jumpGroundCheckTimer;
+
+        [Header("Perfect Jump")]
+        public float perfectJumpThreshold = 0.6f;
+        public float perfectJumpSpeedMultiply = 0.1f;
 
         [Header("Dash")]
         public int dashNumber = 2;
@@ -86,7 +95,6 @@ namespace Com.IsartDigital.player
         public const float HALF_HEIGHT_MULTIPLIER = 0.5f;
         public static readonly float[] groundRaySigns = { -1f, 0f, 1f };
 
-        public bool isBlockedByWall;
         public Vector3 collisionNormalSum;
         public int collisionNormalCount;
 
@@ -126,15 +134,23 @@ namespace Com.IsartDigital.player
         protected virtual void Start()
         {
             rb ??= GetComponent<Rigidbody>();
+            rb.useGravity = false;
+            rb.linearDamping = 0f;
             rb.freezeRotation = true;
 
             CameraController.OnCameraChangeTarget?.Invoke(transform);
             numberOfDash = dashNumber;
 
-            currentMoveSpeed = 30f;
-
             if (cameraOrientation == null && Camera.main != null)
                 cameraOrientation = Camera.main.transform;
+
+            Vector3 lInitialForward = cameraOrientation != null ? cameraOrientation.forward : transform.forward;
+            lInitialForward.y = 0f;
+            lInitialForward = lInitialForward.sqrMagnitude > 0.001f ? lInitialForward.normalized : transform.forward;
+            currentMoveDirection = lInitialForward;
+            targetMoveDirection = lInitialForward;
+            rb.linearVelocity = lInitialForward * startSpeed;
+            lastAirVelocity = rb.linearVelocity;
 
             // Receive Inputs
             InputManager.OnPlayerMovement += SetMovementDirection;
@@ -166,6 +182,7 @@ namespace Com.IsartDigital.player
             {
                 requestedTuckState = false;
                 TryTuck();
+                rb.linearVelocity = Vector3.zero;
                 return;
             }
 
@@ -176,7 +193,6 @@ namespace Com.IsartDigital.player
 
             stateMachineManager.UpdateState();
 
-            UpdateCurrentMoveSpeed();
             TryTuck();
         }
 
@@ -205,6 +221,7 @@ namespace Com.IsartDigital.player
                 collisionNormalCount = 0;
 
                 float lGraceAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, airAlignSpeed) * Time.fixedDeltaTime);
+                rawGroundNormal = Vector3.up;
                 groundNormal = Vector3.Slerp(groundNormal, Vector3.up, lGraceAlignFactor).normalized;
                 return;
             }
@@ -250,11 +267,12 @@ namespace Com.IsartDigital.player
             }
 
             isGrounded = lHitCount > 0;
-            Vector3 lTargetNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
+            rawGroundNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
             float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
             float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
-            groundNormal = Vector3.Slerp(groundNormal, lTargetNormal, lAlignFactor).normalized;
+            groundNormal = Vector3.Slerp(groundNormal, rawGroundNormal, lAlignFactor).normalized;
             Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
+            if (isGrounded) lastGroundNormal = groundNormal;
         }
         #endregion
         #region Collision
@@ -265,29 +283,19 @@ namespace Com.IsartDigital.player
         private void ProcessCollision(Collision pCollision)
         {
             bool lIsGroundLayer = ((1 << pCollision.gameObject.layer) & whatIsGround.value) != 0;
-            Vector3 lMoveDir = currentMoveDirection.sqrMagnitude > 0.001f
-                ? currentMoveDirection.normalized
-                : transform.forward;
+            if (!lIsGroundLayer) return;
 
             int lContactCount = pCollision.contactCount;
             for (int lIndex = 0; lIndex < lContactCount; lIndex++)
             {
                 Vector3 lContactNormal = pCollision.GetContact(lIndex).normal;
-                bool lIsContiniousSlope = Vector3.Dot(groundNormal, lContactNormal) > 0.5;
+                bool lIsContiniousSlope = Vector3.Dot(groundNormal, lContactNormal) > 0.5f;
 
-                if (lContactNormal.y >= minWalkableNormalY
-                    || (lIsGroundLayer && lIsContiniousSlope))
+                if (lContactNormal.y >= minWalkableNormalY || lIsContiniousSlope)
                 {
-                    if (lIsGroundLayer)
-                    {
-                        collisionNormalSum += lContactNormal;
-                        collisionNormalCount++;
-                    }
-                    continue;
+                    collisionNormalSum += lContactNormal;
+                    collisionNormalCount++;
                 }
-
-                if (Vector3.Dot(lMoveDir, lContactNormal) < WALL_DOT_THRESHOLD)
-                    isBlockedByWall = true;
             }
         }
         #endregion
@@ -310,13 +318,6 @@ namespace Com.IsartDigital.player
             targetMoveDirection = lCamForward + lCamRight * (currentStickDirection.x * directionMultiplyer);
             currentMoveDirection = Vector3.Lerp(currentMoveDirection, targetMoveDirection, UsefulValues.GetFixedSmoothFactor(cameraRotationPlayerSmoothFactor));
         }
-        private void UpdateCurrentMoveSpeed()
-        {
-            if (!isBlockedByWall) return;
-
-            currentMoveSpeed = Mathf.Min(currentMoveSpeed, ActualMoveSpeed);
-            isBlockedByWall = false;
-        }
 
         public void RotatePlayer(Vector3 pForward, Vector3 pUp)
         {
@@ -335,7 +336,7 @@ namespace Com.IsartDigital.player
             float lRotationFactor = 1f - Mathf.Exp(-Mathf.Max(0f, rotationSpeed) * Time.fixedDeltaTime);
             float lLocalYaw = Vector3.SignedAngle(pForward.normalized, pMoveDirection.normalized, pUp);
 
-            skateVisualRotationAmplitude = Mathf.InverseLerp(minSpeed, 60f, currentMoveSpeed);
+            skateVisualRotationAmplitude = Mathf.InverseLerp(minSpeed, 60f, ActualMoveSpeed);
             skateVisualRotationAmplitude = Mathf.Clamp(skateVisualRotationAmplitude,
                 minSkateRotationAmplitude, maxSkateRotationAmplitude);
 

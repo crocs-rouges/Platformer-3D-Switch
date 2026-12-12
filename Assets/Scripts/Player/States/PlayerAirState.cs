@@ -1,4 +1,5 @@
 using Com.IsartDigital.StateMachine;
+using Com.IsartDigital.Utils;
 using UnityEngine;
 
 // Author : Romain Chevalier
@@ -7,7 +8,6 @@ namespace Com.IsartDigital.player
 {
     public class PlayerAirState : IState
     {
-
         private Rigidbody rb;
         private PlayerController player;
         private Vector3 airForward;
@@ -20,9 +20,11 @@ namespace Com.IsartDigital.player
             player = pPlayer;
             rb = pRB;
         }
+
         public void EnterState()
         {
             rb.linearDamping = 0f;
+            player.lastAirVelocity = rb.linearVelocity;
 
             if (player.cameraOrientation != null)
                 lastCamYaw = player.cameraOrientation.eulerAngles.y;
@@ -44,6 +46,7 @@ namespace Com.IsartDigital.player
             airForward = lFlatForward.sqrMagnitude > 0.001f ? lFlatForward.normalized : Vector3.forward;
             targetAirForward = player.transform.forward;
         }
+
         public void UpdateState()
         {
             if (player.isGrounded)
@@ -51,6 +54,7 @@ namespace Com.IsartDigital.player
                 player.stateMachineManager.ChangeState(player.groundState);
                 return;
             }
+
             TryDash();
 
             rb.linearDamping = 0f;
@@ -59,7 +63,9 @@ namespace Com.IsartDigital.player
             player.RotatePlayer(targetAirForward, player.groundNormal);
             player.RotateSkateVisuals(targetAirForward, airMoveDirection, player.groundNormal);
             ApplyGravity();
-            SpeedControl();
+            ApplyAirSoftCap();
+
+            player.lastAirVelocity = rb.linearVelocity;
         }
 
         private void Move()
@@ -99,27 +105,26 @@ namespace Com.IsartDigital.player
             {
                 Vector3 lAirStrafe = Vector3.ProjectOnPlane(lCamRight * lLateralInput, player.groundNormal);
                 if (lAirStrafe.sqrMagnitude > 0.00001f)
-                {
-                    float lEffectiveAirSpeed = Mathf.Min(player.currentMoveSpeed, player.maxAirStrafeSpeed);
-                    rb.AddForce(lAirStrafe * lEffectiveAirSpeed
-                        * PlayerController.FORCE_MULTIPLIER * player.airMultiplier, ForceMode.Force);
-                }
+                    rb.AddForce(lAirStrafe * player.airStrafeAcceleration, ForceMode.Acceleration);
             }
         }
 
-        private void SpeedControl()
+        private void ApplyAirSoftCap()
         {
             Vector3 lFlatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-            if (lFlatVel.magnitude < player.currentMoveSpeed) return;
+            float lFlatSpeed = lFlatVel.magnitude;
+            if (lFlatSpeed <= player.maxSpeed) return;
 
-            Vector3 lLimitedVel = lFlatVel.normalized * player.currentMoveSpeed;
+            float lTargetSpeed = Mathf.Lerp(lFlatSpeed, player.maxSpeed, UsefulValues.GetFixedSmoothFactor(player.overspeedDrag));
+            Vector3 lLimitedVel = (lFlatVel / lFlatSpeed) * lTargetSpeed;
             rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
         }
 
         private void ApplyGravity()
         {
-            rb.AddForce(Vector3.down * player.gravityForce * player.gravityMultiply, ForceMode.Force);
+            rb.AddForce(Vector3.down * (player.gravityForce * player.gravityMultiply), ForceMode.Acceleration);
         }
+
         #region Dash
         public void TryDash()
         {
@@ -158,12 +163,6 @@ namespace Com.IsartDigital.player
             lNewVelocity += lDashDirection * (lDashForce * lInvMass);
             lNewVelocity.y += player.dashJumpForce * lInvMass;
             rb.linearVelocity = lNewVelocity;
-
-            player.currentMoveSpeed = Mathf.Clamp(
-                Mathf.Max(player.currentMoveSpeed, player.ActualMoveSpeed),
-                player.minSpeed,
-                player.maxSpeed
-            );
         }
         #endregion
 

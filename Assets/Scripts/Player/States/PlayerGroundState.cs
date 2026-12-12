@@ -1,5 +1,6 @@
 using UnityEngine;
 using Com.IsartDigital.StateMachine;
+using Com.IsartDigital.Utils;
 
 // Author : Romain Chevalier
 
@@ -20,11 +21,15 @@ namespace Com.IsartDigital.player
 
         public void EnterState()
         {
-            rb.linearDamping = player.groundDrag;
+            rb.linearDamping = 0f;
             player.numberOfDash = player.dashNumber;
             player.coyoteTimeTimer = player.jumpCoyoteTime;
             player.hasJump = false;
+
+            ConvertLandingVelocity();
+            PlayerEvent.OnPlayerLand?.Invoke();
         }
+
         public void UpdateState()
         {
             if (!player.isGrounded)
@@ -32,15 +37,13 @@ namespace Com.IsartDigital.player
                 player.stateMachineManager.ChangeState(player.airState);
                 return;
             }
+
             TryJump();
             if (player.stateMachineManager.CurrentState != this) return;
 
             Move();
             player.RotatePlayer(slopeCamForward, player.groundNormal);
             player.RotateSkateVisuals(slopeCamForward, slopeMoveDirection, player.groundNormal);
-            ApplyGravity();
-            UpdateCurrentMoveSpeed();
-            SpeedControl();
         }
 
         public void ExitState()
@@ -48,74 +51,90 @@ namespace Com.IsartDigital.player
 
         }
 
+        private void ConvertLandingVelocity()
+        {
+            Vector3 lImpactVelocity = player.lastAirVelocity;
+            if (lImpactVelocity.sqrMagnitude <= PlayerController.MIN_SPEED_EPSILON_SQR) return;
+
+            Vector3 lLandingNormal = player.rawGroundNormal;
+            Vector3 lProjectedVelocity = Vector3.ProjectOnPlane(lImpactVelocity, lLandingNormal);
+
+            float lSlopeDownDot = lProjectedVelocity.sqrMagnitude > PlayerController.MIN_SPEED_EPSILON_SQR
+                ? Vector3.Dot(lProjectedVelocity.normalized, Vector3.down) : 0f;
+
+            // Perfect Land Speed Boost
+            if (lSlopeDownDot > PlayerController.GROUND_ANGLE_THRESHOLD && lImpactVelocity.y < -1f)
+            {
+                float lBoostMultiplier = player.isTuck
+                    ? player.tuckLandingBoostMultiplier : player.landingBoostMultiplier;
+                lProjectedVelocity *= lBoostMultiplier;
+            }
+
+            Vector3 lCurrentSlopeVelocity = Vector3.ProjectOnPlane(rb.linearVelocity, lLandingNormal);
+            if (lProjectedVelocity.sqrMagnitude >= lCurrentSlopeVelocity.sqrMagnitude)
+                rb.linearVelocity = lProjectedVelocity;
+        }
+
         private void Move()
         {
             if (player.cameraOrientation == null) return;
 
-            // Get camera forward and right vectors
+            Vector3 lNormal = player.groundNormal;
+
+            // Get camera forward
             Vector3 lCamForward = player.cameraOrientation.forward;
-            Vector3 lCamRight = player.cameraOrientation.right;
-
             lCamForward.y = 0f;
-            lCamRight.y = 0f;
+            if (lCamForward.sqrMagnitude > 0.001f) lCamForward.Normalize();
+            else lCamForward = player.transform.forward;
 
-            lCamForward.Normalize();
-            lCamRight.Normalize();
-
-            // Forward direction
-            slopeCamForward = Vector3.ProjectOnPlane(lCamForward, player.groundNormal);
+            // Project forward
+            slopeCamForward = Vector3.ProjectOnPlane(lCamForward, lNormal);
             if (slopeCamForward.sqrMagnitude < 0.001f)
-                slopeCamForward = Vector3.ProjectOnPlane(player.transform.forward, player.groundNormal);
+                slopeCamForward = Vector3.ProjectOnPlane(player.transform.forward, lNormal);
+            if (slopeCamForward.sqrMagnitude > 0.001f) slopeCamForward.Normalize();
 
-            slopeMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, player.groundNormal);
+            slopeMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, lNormal);
             if (slopeMoveDirection.sqrMagnitude < 0.001f) slopeMoveDirection = slopeCamForward;
+            if (slopeMoveDirection.sqrMagnitude > 0.001f) slopeMoveDirection.Normalize();
 
-            // Apply movement
-            rb.AddForce(slopeMoveDirection.normalized * player.currentMoveSpeed
-                * PlayerController.FORCE_MULTIPLIER, ForceMode.Force);
-        }
+            Vector3 lSlopeVelocity = Vector3.ProjectOnPlane(rb.linearVelocity, lNormal);
+            Vector3 lNormalVelocity = Vector3.Project(rb.linearVelocity, lNormal);
+            float lSpeed = lSlopeVelocity.magnitude;
 
-        private void SpeedControl()
-        {
-            Vector3 lSlopeVelocity = Vector3.ProjectOnPlane(rb.linearVelocity, player.groundNormal);
-            if (lSlopeVelocity.magnitude < player.currentMoveSpeed) return;
+            Vector3 lCurrentDir = lSpeed > 0.01f ? lSlopeVelocity / lSpeed : slopeMoveDirection;
+            float lGripFactor = UsefulValues.GetFixedSmoothFactor(player.lateralGrip);
 
-            Vector3 lNormalVelocity = Vector3.Project(rb.linearVelocity, player.groundNormal);
-            rb.linearVelocity = lSlopeVelocity.normalized * player.currentMoveSpeed + lNormalVelocity;
-        }
+            Vector3 lNewDir = Vector3.Dot(lCurrentDir, slopeMoveDirection) < -0.95f
+                ? Vector3.MoveTowards(lCurrentDir, slopeMoveDirection, lGripFactor)
+                : Vector3.Slerp(lCurrentDir, slopeMoveDirection, lGripFactor);
 
-        private void UpdateCurrentMoveSpeed()
-        {
-            if (player.currentMoveSpeed < player.minSpeed)
+            lNewDir = Vector3.ProjectOnPlane(lNewDir, lNormal);
+            lNewDir = lNewDir.sqrMagnitude > 0.001f ? lNewDir.normalized : slopeMoveDirection;
+
+            // Apply slope acceleration on speed
+            float lSlopeDot = Vector3.Dot(lNewDir, Vector3.down);
+            if (lSpeed < player.minSpeed)
+                lSpeed = Mathf.MoveTowards(lSpeed, player.minSpeed, player.minSpeedAcceleration * Time.fixedDeltaTime);
+            else if (lSlopeDot > PlayerController.GROUND_ANGLE_THRESHOLD)
+                lSpeed += lSlopeDot * player.downhillAcceleration * player.gravityMultiply * Time.fixedDeltaTime;
+            else if (lSlopeDot < -PlayerController.GROUND_ANGLE_THRESHOLD)
             {
-                player.currentMoveSpeed = Mathf.MoveTowards(player.currentMoveSpeed, player.minSpeed, player.wallRecoveryAcceleration * Time.fixedDeltaTime);
-                return;
+                lSpeed -= Mathf.Abs(lSlopeDot) * player.uphillDecceleration * player.gravityMultiply * Time.fixedDeltaTime;
+                if (lSpeed < player.minSpeed) lSpeed = player.minSpeed;
             }
+            else if (player.flatRollingFriction > 0f && lSpeed > player.minSpeed)
+                lSpeed = Mathf.MoveTowards(lSpeed, player.minSpeed, player.flatRollingFriction * Time.fixedDeltaTime);
 
-            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, player.groundNormal);
-            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
+            // Speed cap
+            if (lSpeed > player.maxSpeed)
+                lSpeed = Mathf.Lerp(lSpeed, player.maxSpeed, UsefulValues.GetFixedSmoothFactor(player.overspeedDrag));
 
-            // Go Down
-            if (lAngleDot > PlayerController.GROUND_ANGLE_THRESHOLD)
-                player.currentMoveSpeed += lAngleDot * player.downhillAcceleration * player.gravityMultiply * Time.fixedDeltaTime;
+            rb.linearVelocity = lNewDir * lSpeed + lNormalVelocity;
 
-            // Go Up
-            else if (lAngleDot < -PlayerController.GROUND_ANGLE_THRESHOLD)
-                player.currentMoveSpeed -= Mathf.Abs(lAngleDot) * player.uphillDecceleration * player.gravityMultiply * Time.fixedDeltaTime;
-
-            player.currentMoveSpeed = Mathf.Clamp(player.currentMoveSpeed, player.minSpeed, player.maxSpeed);
+            // Keep wheels on Ground
+            rb.AddForce(-lNormal * player.groundStickForce, ForceMode.Acceleration);
         }
 
-        private void ApplyGravity()
-        {
-            Vector3 lSlopeMoveDirection = Vector3.ProjectOnPlane(player.currentMoveDirection, player.groundNormal);
-            float lAngleDot = Vector3.Dot(lSlopeMoveDirection.normalized, Vector3.down);
-
-            if (Mathf.Abs(lAngleDot) <= PlayerController.GROUND_ANGLE_THRESHOLD)
-                rb.AddForce(Vector3.down * player.gravityForce, ForceMode.Force);
-            else rb.AddForce(Vector3.down * player.gravityForce * player.gravityMultiply, ForceMode.Force);
-
-        }
         #region Jump
         public void TryJump()
         {
@@ -142,12 +161,22 @@ namespace Com.IsartDigital.player
         {
             rb.linearDamping = 0f;
 
+            float lPreJumpSpeed = player.ActualMoveSpeed;
             Vector3 lVelocity = rb.linearVelocity;
             float lUpwardCarry = lVelocity.y > 0f
-                ? Mathf.Min(lVelocity.y * 0.35f, player.jumpForce * 0.5f)
-                : 0f;
+                ? Mathf.Min(lVelocity.y * 0.35f, player.jumpForce * 0.5f) : 0f;
             float lJumpVelocity = player.jumpForce / Mathf.Max(0.01f, rb.mass);
             lVelocity.y = lUpwardCarry + lJumpVelocity;
+
+            if (Vector3.Dot(Vector3.up, player.lastGroundNormal) < player.perfectJumpThreshold)
+            {
+                Debug.Log($"Jump U");
+                lVelocity.x = 0f;
+                lVelocity.z = 0f;
+                lVelocity.y *= Mathf.Max(1f, lPreJumpSpeed * player.perfectJumpSpeedMultiply);
+                lVelocity.y = Mathf.Clamp(lVelocity.y, 1f, player.maxSpeed);
+            }
+
             rb.linearVelocity = lVelocity;
         }
         #endregion
