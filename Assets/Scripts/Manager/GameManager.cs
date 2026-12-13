@@ -1,9 +1,8 @@
 using UnityEngine;
 using System;
-using System.Linq;
 using Com.IsartDigital.player;
 using Com.IsartDigital.Utils;
-using Com.IsartDigital.UI;
+using System.Linq;
 
 // Author : Romain Chevalier
 
@@ -11,6 +10,41 @@ namespace Com.IsartDigital
 {
     public class GameManager : MonoBehaviour
     {
+        #region Singleton
+        private static GameManager instance;
+
+        public static GameManager GetInstance()
+        {
+            if (instance == null)
+            {
+                instance = FindFirstObjectByType<GameManager>();
+                if (instance == null)
+                {
+                    GameObject lGameObject = new GameObject(nameof(GameManager));
+                    instance = lGameObject.AddComponent<GameManager>();
+                    DontDestroyOnLoad(lGameObject);
+                }
+            }
+            return instance;
+        }
+        #endregion
+
+        protected virtual void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                Debug.LogWarning(nameof(GameManager) + " instance already exists, destroying the duplicate.");
+                return;
+            }
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            Collectible.OnLetterCollect += AddLetterCollectible;
+            Collectible.OnWheelCollect += AddWheelCollectible;
+            CheckPoint.OnCheckPointChange += UpdateCheckPointPosition;
+        }
+
         public static Action<int, int> OnLetterChange { get; set; }
         public static Action<int, int> OnWheelChange { get; set; }
         public static Action OnWin { get; set; }
@@ -23,6 +57,9 @@ namespace Com.IsartDigital
 
         private bool allLetterTake;
         private bool allWheelTake;
+
+
+        public Vector3 lastCheckPointPosition;
 
 
         protected virtual void Start()
@@ -43,9 +80,6 @@ namespace Com.IsartDigital
                 OnWheelChange?.Invoke(currentWheelNumber, finishWheelNumber);
                 OnLetterChange?.Invoke(currentLetterNumber, finishLetterNumber);
             };
-
-            Collectible.OnLetterCollect += AddLetterCollectible;
-            Collectible.OnWheelCollect += AddWheelCollectible;
         }
 
         private void AddLetterCollectible()
@@ -77,7 +111,24 @@ namespace Com.IsartDigital
             // Show Win Screen
             PlayerController.OnKillPlayer?.Invoke();
             OnWin?.Invoke();
+        }
 
+        private void UpdateCheckPointPosition(Vector3 pNewPos)
+        {
+            if (pNewPos == lastCheckPointPosition) return;
+            Debug.Log($"new checkPoint Pos");
+            lastCheckPointPosition = pNewPos;
+        }
+
+        protected virtual void OnDestroy()
+        {
+            if (instance == this)
+            {
+                Collectible.OnLetterCollect -= AddLetterCollectible;
+                Collectible.OnWheelCollect -= AddWheelCollectible;
+                CheckPoint.OnCheckPointChange -= UpdateCheckPointPosition;
+                instance = null;
+            }
         }
     }
 }

@@ -25,12 +25,15 @@ namespace Com.IsartDigital.UI
             if (isActiveAndEnabled) SubscribeAnyButton();
             PlayerController.OnKillPlayer?.Invoke();
             inGameUI.Close();
+            Open();
         }
 
         public override void Open()
         {
             base.Open();
             SubscribeAnyButton();
+            tittleScreenCamera.gameObject.SetActive(true);
+            playerCamera.gameObject.SetActive(false);
         }
 
         public override void Close()

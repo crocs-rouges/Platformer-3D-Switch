@@ -164,6 +164,9 @@ namespace Com.IsartDigital.player
             OnKillPlayer += Kill;
             OnRespawnPlayer += Respawn;
 
+            InputManager.OnResetToCheckPoint += Respawn;
+            CheckPoint.OnCheckPointChange?.Invoke(transform.position);
+
             groundState = new PlayerGroundState(this, rb);
             airState = new PlayerAirState(this, rb);
             deadState = new PlayerDeadState(this, rb);
@@ -412,8 +415,30 @@ namespace Com.IsartDigital.player
 
         public void Respawn()
         {
+            Vector3 lTargetPos = GameManager.GetInstance().lastCheckPointPosition;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            lastAirVelocity = Vector3.zero;
+            currentMoveDirection = Vector3.zero;
+            rb.position = lTargetPos;
+            transform.position = lTargetPos;
+            Physics.SyncTransforms();
+
+            jumpBufferTimer = 0f;
+            dashBufferTimer = 0f;
+            requestedTuckState = false;
+            isTuck = false;
+            gravityMultiply = 1f;
+            hasJump = false;
+            numberOfDash = dashNumber;
+            dashCoolDown = 0f;
+
+            Debug.Log($"Change Player Position {transform.position}");
             canMove = true;
-            stateMachineManager.ChangeState(airState);
+            if (stateMachineManager.CurrentState == airState)
+                airState.EnterState();
+            else
+                stateMachineManager.ChangeState(airState);
         }
 
         protected virtual void OnDestroy()
@@ -422,6 +447,9 @@ namespace Com.IsartDigital.player
             InputManager.OnPlayerJump -= BufferJump;
             InputManager.OnPlayerDash -= BufferDash;
             InputManager.OnPlayerTuck -= SetTuckState;
+            OnKillPlayer -= Kill;
+            OnRespawnPlayer -= Respawn;
+            InputManager.OnResetToCheckPoint -= Respawn;
         }
         #endregion
     }

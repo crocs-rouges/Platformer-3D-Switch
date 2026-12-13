@@ -1,4 +1,4 @@
-Shader "Custom/URP/InvertedHullOutline"
+Shader "Custom/InvertedHullOutline"
 {
     Properties
     {
@@ -66,7 +66,6 @@ Shader "Custom/URP/InvertedHullOutline"
                 float len = length(normalHCS.xy);
                 float2 dir = (len > 1e-5) ? (normalHCS.xy / len) : float2(0.0, 0.0);
 
-                // Extrusion en Clip Space pour une épaisseur constante en pixels
                 positionHCS.xy += dir * (_OutlineWidth * 2.0 / _ScreenParams.xy) * positionHCS.w;
 
                 OUT.positionHCS = positionHCS;
