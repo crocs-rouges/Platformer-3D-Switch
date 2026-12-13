@@ -12,7 +12,7 @@ namespace Com.IsartDigital.UI
 {
     public class MainMenu : MenuBase
     {
-        [SerializeField] private CanvasGroup inGameUI;
+        [SerializeField] private InGameUI inGameUI;
         [SerializeField] private TextMeshProUGUI pressAnyKeyText;
         [SerializeField] private CinemachineCamera tittleScreenCamera;
         [SerializeField] private CinemachineCamera playerCamera;
@@ -24,7 +24,7 @@ namespace Com.IsartDigital.UI
             base.Start();
             if (isActiveAndEnabled) SubscribeAnyButton();
             PlayerController.OnKillPlayer?.Invoke();
-            inGameUI.alpha = 0f;
+            inGameUI.Close();
         }
 
         public override void Open()
@@ -37,7 +37,7 @@ namespace Com.IsartDigital.UI
         {
             UnsubscribeAnyButton();
             base.Close();
-            inGameUI.alpha = 1f;
+            inGameUI.Open();
         }
 
         private void OnAnyButtonPressed(InputControl pInput)

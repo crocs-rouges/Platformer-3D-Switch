@@ -22,8 +22,6 @@ namespace Com.IsartDigital.player
 
         [Header("Speed")]
         [SerializeField] private ParticleSystem speedParticle;
-        [SerializeField] private TextMeshProUGUI speedText;
-        [SerializeField] private Image valueSlider;
         private bool hasInvokeTresHold;
 
         [Header("Tuck")]
@@ -61,15 +59,6 @@ namespace Com.IsartDigital.player
         private void Update()
         {
             float lActualSpeed = ActualMoveSpeed;
-
-            if (speedText != null)
-                speedText.text = lActualSpeed.ToString("F1");
-
-            if (valueSlider != null)
-            {
-                float lValue = Mathf.InverseLerp(0, maxSpeed, lActualSpeed);
-                valueSlider.transform.localScale = new Vector3(lValue, 1f, 1f);
-            }
 
             // Send Speed to Camera
             float lSpeedValue = Mathf.InverseLerp(minSpeed, maxSpeed, lActualSpeed);
