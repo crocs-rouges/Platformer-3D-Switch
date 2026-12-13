@@ -85,19 +85,28 @@ namespace Com.IsartDigital.player
         public float dashCoolDown;
 
         [Header("Ground Check")]
+        [SerializeField] private SphereCollider sphereCollider;
         public float playerHeight;
         public LayerMask whatIsGround;
-        public float groundRaySampleOffset = 1.35f;
-        public float slopeAlignSpeed = 12f;
+        public float groundProbeExtraDistance = 0.3f;
+        public float groundProbeCastStartOffset = 0.2f;
+        public float slopeAlignSpeed = 50f;
         public float airAlignSpeed = 4f;
-        public float minWalkableNormalY = 0.2f;
-        public const float GROUND_RAY_OFFSET = 0.15f;
-        public const float GROUND_RAY_START_HEIGHT = 0.25f;
+        [Range(0f, 1f)] public float minWalkableNormalY = 0.2f;
+        [Range(0f, 1f)] public float minContinuousNormalDot = 0.5f;
+        public float minLoopStickSpeed = 25f;
+        public float loopDetachGraceDelay = 0.15f;
+        public float lipMemoryDuration = 0.15f;
+        public Vector3 bestLipNormal = Vector3.up;
+        public Vector3 lastGroundedVelocity;
         public const float HALF_HEIGHT_MULTIPLIER = 0.5f;
-        public static readonly float[] groundRaySigns = { -1f, 0f, 1f };
+        private const float PROBE_RADIUS_RATIO = 0.85f;
 
-        public Vector3 collisionNormalSum;
-        public int collisionNormalCount;
+        private Vector3 collisionNormalSum;
+        private int collisionNormalCount;
+        private Vector3 concaveLeadNormal;
+        private float concaveLeadWeight;
+        private float lipMemoryTimer;
 
         [Header("State Machine")]
         public static Action OnKillPlayer { get; set; }
@@ -138,6 +147,7 @@ namespace Com.IsartDigital.player
         protected virtual void Start()
         {
             rb ??= GetComponent<Rigidbody>();
+            sphereCollider ??= GetComponent<SphereCollider>();
             rb.useGravity = false;
             rb.linearDamping = 0f;
             rb.freezeRotation = true;
@@ -155,6 +165,7 @@ namespace Com.IsartDigital.player
             targetMoveDirection = lInitialForward;
             rb.linearVelocity = lInitialForward * startSpeed;
             lastAirVelocity = rb.linearVelocity;
+            lastGroundedVelocity = rb.linearVelocity;
 
             // Receive Inputs
             InputManager.OnPlayerMovement += SetMovementDirection;
@@ -173,6 +184,8 @@ namespace Com.IsartDigital.player
 
             stateMachineManager = new StateMachineManager();
             stateMachineManager.ChangeState(airState);
+
+            canMove = false;
         }
 
         protected virtual void LateUpdate()
@@ -192,6 +205,7 @@ namespace Com.IsartDigital.player
             {
                 requestedTuckState = false;
                 TryTuck();
+                ResetCollisionCache();
                 rb.linearVelocity = Vector3.zero;
                 return;
             }
@@ -211,14 +225,20 @@ namespace Com.IsartDigital.player
             if (jumpCoolDownTimer > 0f) jumpCoolDownTimer -= Time.fixedDeltaTime;
             if (dashCoolDown > 0f) dashCoolDown -= Time.fixedDeltaTime;
             if (jumpGroundCheckTimer > 0f) jumpGroundCheckTimer -= Time.fixedDeltaTime;
+            if (lipMemoryTimer > 0f) lipMemoryTimer -= Time.fixedDeltaTime;
         }
 
         public void StartJumpGroundGrace()
         {
-            jumpGroundCheckTimer = jumpGroundCheckDelay;
+            lipMemoryTimer = 0f;
+            StartGroundGrace(jumpGroundCheckDelay);
+        }
+
+        private void StartGroundGrace(float pDuration)
+        {
+            jumpGroundCheckTimer = Mathf.Max(jumpGroundCheckTimer, pDuration);
             isGrounded = false;
-            collisionNormalSum = Vector3.zero;
-            collisionNormalCount = 0;
+            ResetCollisionCache();
         }
         #endregion
         #region Ground Check
@@ -227,62 +247,152 @@ namespace Com.IsartDigital.player
             if (jumpGroundCheckTimer > 0f)
             {
                 isGrounded = false;
-                collisionNormalSum = Vector3.zero;
-                collisionNormalCount = 0;
+                ResetCollisionCache();
 
-                float lGraceAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, airAlignSpeed) * Time.fixedDeltaTime);
+                float lGraceAlignFactor = UsefulValues.GetFixedSmoothFactor(airAlignSpeed);
                 rawGroundNormal = Vector3.up;
                 groundNormal = Vector3.Slerp(groundNormal, Vector3.up, lGraceAlignFactor).normalized;
                 return;
             }
-            float lRayLength = playerHeight * HALF_HEIGHT_MULTIPLIER + GROUND_RAY_OFFSET + GROUND_RAY_START_HEIGHT;
-            Vector3 lRayUp = isGrounded ? transform.up : Vector3.up;
-            Vector3 lRayDown = -lRayUp;
+
+            GetProbeSphere(out Vector3 lSphereCenter, out float lColliderRadius);
+            float lProbeRadius = lColliderRadius * PROBE_RADIUS_RATIO;
+
+            // Cast normal when grounded to follow curves
+            Vector3 lCastUp = isGrounded ? rawGroundNormal : Vector3.up;
+            Vector3 lCastDown = -lCastUp;
+
+            Vector3 lCastOrigin = lSphereCenter + lCastUp * groundProbeCastStartOffset;
+            float lCastDistance = groundProbeCastStartOffset + (lColliderRadius - lProbeRadius) + groundProbeExtraDistance;
+
+            bool lDidHit = Physics.SphereCast(
+                lCastOrigin,
+                lProbeRadius,
+                lCastDown,
+                out RaycastHit lHit,
+                lCastDistance,
+                whatIsGround,
+                QueryTriggerInteraction.Ignore);
+
+            Debug.DrawRay(lCastOrigin, lCastDown * lCastDistance, lDidHit ? Color.green : Color.red);
 
             Vector3 lNormalSum = Vector3.zero;
             int lHitCount = 0;
 
-            for (int lIndex = 0; lIndex < groundRaySigns.Length; lIndex++)
+            if (lDidHit && IsValidGroundNormal(lHit.normal))
             {
-                Vector3 lOrigin = transform.position
-                    + transform.forward * (groundRaySigns[lIndex] * groundRaySampleOffset)
-                    + lRayUp * GROUND_RAY_START_HEIGHT;
-
-                bool lDidHit = Physics.Raycast(lOrigin, lRayDown, out RaycastHit lHit, lRayLength, whatIsGround);
-                Debug.DrawRay(lOrigin, lRayDown * lRayLength, lDidHit ? Color.green : Color.red);
-
-                if (lDidHit)
-                {
-                    lNormalSum += lHit.normal;
-                    lHitCount++;
-                }
-            }
-
-            if (lHitCount == 0 && lRayUp != Vector3.up)
-            {
-                Vector3 lFallbackOrigin = transform.position + Vector3.up * GROUND_RAY_START_HEIGHT;
-                if (Physics.Raycast(lFallbackOrigin, Vector3.down, out RaycastHit lFallbackHit, lRayLength, whatIsGround))
-                {
-                    lNormalSum = lFallbackHit.normal;
-                    lHitCount = 1;
-                }
+                lNormalSum += lHit.normal;
+                lHitCount++;
             }
 
             if (collisionNormalCount > 0)
             {
-                lNormalSum += (collisionNormalSum / collisionNormalCount).normalized;
-                lHitCount++;
-                collisionNormalSum = Vector3.zero;
-                collisionNormalCount = 0;
+                if (concaveLeadWeight > 0f && concaveLeadNormal.sqrMagnitude > MIN_SPEED_EPSILON_SQR)
+                {
+                    lNormalSum = concaveLeadNormal.normalized;
+                    lHitCount = 1;
+                }
+                else if (collisionNormalSum.sqrMagnitude > MIN_SPEED_EPSILON_SQR)
+                {
+                    lNormalSum += collisionNormalSum.normalized;
+                    lHitCount++;
+                }
             }
 
-            isGrounded = lHitCount > 0;
-            rawGroundNormal = isGrounded ? (lNormalSum / lHitCount).normalized : Vector3.up;
+            ResetCollisionCache();
+
+            bool lFoundGround = lHitCount > 0 && lNormalSum.sqrMagnitude > MIN_SPEED_EPSILON_SQR;
+            Vector3 lNormal = lFoundGround ? lNormalSum.normalized : Vector3.up;
+
+            // Detach from steep walls or upside-down loops if speed drops too low
+            if (lFoundGround && lNormal.y < minWalkableNormalY)
+            {
+                float lSurfaceSpeed = Vector3.ProjectOnPlane(rb.linearVelocity, lNormal).magnitude;
+                if (lSurfaceSpeed < minLoopStickSpeed)
+                {
+                    lFoundGround = false;
+                    StartGroundGrace(loopDetachGraceDelay);
+                    lNormal = Vector3.up;
+                }
+            }
+
+            isGrounded = lFoundGround;
+            rawGroundNormal = lNormal;
+
             float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
-            float lAlignFactor = 1f - Mathf.Exp(-Mathf.Max(0f, lAlignSpeed) * Time.fixedDeltaTime);
+            float lAlignFactor = UsefulValues.GetFixedSmoothFactor(lAlignSpeed);
             groundNormal = Vector3.Slerp(groundNormal, rawGroundNormal, lAlignFactor).normalized;
-            Debug.DrawRay(transform.position, groundNormal * 2f, Color.cyan);
-            if (isGrounded) lastGroundNormal = groundNormal;
+
+            Debug.DrawRay(lSphereCenter, rawGroundNormal * 2f, Color.yellow);
+            Debug.DrawRay(lSphereCenter, groundNormal * 2f, Color.cyan);
+
+            if (isGrounded)
+            {
+                lastGroundNormal = rawGroundNormal;
+                lastGroundedVelocity = rb.linearVelocity;
+                UpdateLipMemory(rawGroundNormal);
+            }
+        }
+
+        private void GetProbeSphere(out Vector3 pCenter, out float pRadius)
+        {
+            if (sphereCollider != null)
+            {
+                pCenter = transform.TransformPoint(sphereCollider.center);
+                Vector3 lScale = transform.lossyScale;
+                float lMaxScale = Mathf.Max(Mathf.Abs(lScale.x), Mathf.Max(Mathf.Abs(lScale.y), Mathf.Abs(lScale.z)));
+                pRadius = Mathf.Max(0.05f, sphereCollider.radius * lMaxScale);
+                return;
+            }
+
+            pCenter = transform.position;
+            pRadius = Mathf.Max(0.05f, playerHeight * HALF_HEIGHT_MULTIPLIER);
+        }
+
+        private bool IsValidGroundNormal(Vector3 pNormal)
+        {
+            if (isGrounded)
+                return Vector3.Dot(rawGroundNormal, pNormal) >= minContinuousNormalDot;
+
+            if (pNormal.y >= minWalkableNormalY)
+                return true;
+
+            return rb.linearVelocity.y < -2f
+                && pNormal.y >= 0.05f
+                && rb.linearVelocity.sqrMagnitude > MIN_SPEED_EPSILON_SQR
+                && Vector3.Dot(rb.linearVelocity.normalized, pNormal) < -0.1f;
+        }
+
+        private void UpdateLipMemory(Vector3 pNormal)
+        {
+            bool lMovingUp = rb.linearVelocity.y > 0.5f && pNormal.y >= 0f;
+            if (lMovingUp)
+            {
+                if (lipMemoryTimer <= 0f || pNormal.y < bestLipNormal.y)
+                    bestLipNormal = pNormal;
+
+                lipMemoryTimer = lipMemoryDuration;
+            }
+            else if (lipMemoryTimer <= 0f)
+            {
+                bestLipNormal = pNormal;
+            }
+        }
+
+        public Vector3 GetBestJumpNormal()
+        {
+            if (lipMemoryTimer > 0f && bestLipNormal.y < rawGroundNormal.y)
+                return bestLipNormal;
+
+            return isGrounded ? rawGroundNormal : lastGroundNormal;
+        }
+
+        private void ResetCollisionCache()
+        {
+            collisionNormalSum = Vector3.zero;
+            collisionNormalCount = 0;
+            concaveLeadNormal = Vector3.zero;
+            concaveLeadWeight = 0f;
         }
         #endregion
         #region Collision
@@ -292,19 +402,28 @@ namespace Com.IsartDigital.player
 
         private void ProcessCollision(Collision pCollision)
         {
+            if (!canMove || jumpGroundCheckTimer > 0f) return;
+
             bool lIsGroundLayer = ((1 << pCollision.gameObject.layer) & whatIsGround.value) != 0;
             if (!lIsGroundLayer) return;
+
+            Vector3 lVelDir = rb.linearVelocity.sqrMagnitude > MIN_SPEED_EPSILON_SQR
+                ? rb.linearVelocity.normalized : Vector3.zero;
 
             int lContactCount = pCollision.contactCount;
             for (int lIndex = 0; lIndex < lContactCount; lIndex++)
             {
                 Vector3 lContactNormal = pCollision.GetContact(lIndex).normal;
-                bool lIsContiniousSlope = Vector3.Dot(groundNormal, lContactNormal) > 0.5f;
+                if (!IsValidGroundNormal(lContactNormal)) continue;
 
-                if (lContactNormal.y >= minWalkableNormalY || lIsContiniousSlope)
+                collisionNormalSum += lContactNormal;
+                collisionNormalCount++;
+
+                float lIntoCurve = -Vector3.Dot(lVelDir, lContactNormal);
+                if (isGrounded && lIntoCurve > 0.05f)
                 {
-                    collisionNormalSum += lContactNormal;
-                    collisionNormalCount++;
+                    concaveLeadNormal += lContactNormal * lIntoCurve;
+                    concaveLeadWeight += lIntoCurve;
                 }
             }
         }
@@ -426,6 +545,15 @@ namespace Com.IsartDigital.player
 
             jumpBufferTimer = 0f;
             dashBufferTimer = 0f;
+            jumpGroundCheckTimer = 0f;
+            lipMemoryTimer = 0f;
+            isGrounded = false;
+            rawGroundNormal = Vector3.up;
+            groundNormal = Vector3.up;
+            lastGroundNormal = Vector3.up;
+            bestLipNormal = Vector3.up;
+            lastGroundedVelocity = Vector3.zero;
+            ResetCollisionCache();
             requestedTuckState = false;
             isTuck = false;
             gravityMultiply = 1f;

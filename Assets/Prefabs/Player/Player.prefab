@@ -164,7 +164,7 @@ GameObject:
   - component: {fileID: 5047814939103468391}
   - component: {fileID: 1598658999614362119}
   - component: {fileID: 5252637386499675997}
-  - component: {fileID: 1302515179435659567}
+  - component: {fileID: 4127624145178302109}
   - component: {fileID: 5840676373104818573}
   m_Layer: 0
   m_Name: Player
@@ -277,8 +277,8 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 112
   m_CollisionDetection: 1
---- !u!136 &1302515179435659567
-CapsuleCollider:
+--- !u!135 &4127624145178302109
+SphereCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -295,10 +295,8 @@ CapsuleCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 2
+  serializedVersion: 3
   m_Radius: 0.47
-  m_Height: 3.93
-  m_Direction: 2
   m_Center: {x: 0, y: 0.12, z: 0}
 --- !u!114 &5840676373104818573
 MonoBehaviour:
@@ -380,8 +378,6 @@ MonoBehaviour:
   deckTiltSmoothSpeed: 12
   dashParticle: {fileID: 3112472954800256644}
   speedParticle: {fileID: 3828501082806060160}
-  speedText: {fileID: 0}
-  valueSlider: {fileID: 0}
   outlineMat: {fileID: 2100000, guid: b50e41b50fe933e419a27c92e920cca5, type: 2}
   outlineThickness: 4
   outlineColorGreen: {r: 0, g: 1, b: 0, a: 1}
