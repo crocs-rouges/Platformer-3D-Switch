@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using Com.IsartDigital.player;
 
 // Author : Romain Chevalier
 
@@ -16,7 +17,7 @@ namespace Com.IsartDigital
 
         private void OnTriggerEnter(Collider pOther)
         {
-            if (pOther.gameObject.tag == "Skate") Collect();
+            if (pOther.TryGetComponent(out PlayerController lPlayer)) Collect();
             Destroy(gameObject);
 
         }
