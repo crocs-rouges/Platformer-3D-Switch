@@ -89322,10 +89322,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
-      insertIndex: 4
-      addedObject: {fileID: 7010727984401000484}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
 --- !u!1 &7010727984401000481 stripped
 GameObject:
@@ -89348,27 +89345,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 175cb003e9f76364b9704cace6d2d6c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.PlayerEffectController
---- !u!135 &7010727984401000484
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7010727984401000481}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.47
-  m_Center: {x: 0, y: 0.12, z: 0}
 --- !u!1001 &7223446158474733773
 PrefabInstance:
   m_ObjectHideFlags: 0

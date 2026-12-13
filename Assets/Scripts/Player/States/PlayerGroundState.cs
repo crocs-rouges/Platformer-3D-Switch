@@ -95,8 +95,6 @@ namespace Com.IsartDigital.player
 
         private void Move()
         {
-            if (player.cameraOrientation == null) return;
-
             Vector3 lNormal = player.rawGroundNormal;
 
             // Change Direction w New Normal
@@ -110,20 +108,18 @@ namespace Com.IsartDigital.player
             }
 
 
-            // Speed Conversation
+            // Speed Conservation
             Vector3 lSlopeVelocity = Vector3.ProjectOnPlane(rb.linearVelocity, lNormal);
             float lSlopeVelocityMag = lSlopeVelocity.magnitude;
             bool lIsContinious = Vector3.Dot(prevGroundNormal, lNormal) >= player.minContinuousNormalDot;
-            bool lHitObstacle = false;
-            if (lSlopeVelocityMag < lastGroundSpeed * 0.5f && lastGroundSpeed > player.minSpeed) lHitObstacle = true;
+            bool lHitObstacle = lSlopeVelocityMag < lastGroundSpeed * 0.5f && lastGroundSpeed > player.minSpeed;
 
             float lSpeed = (lIsContinious && !lHitObstacle) ? Mathf.Max(lSlopeVelocityMag, lastGroundSpeed) : lSlopeVelocityMag;
 
-            Vector3 lCurrentDirection = lSlopeVelocity / lSlopeVelocityMag;
-            if (lSlopeVelocityMag < 0.01f) lCurrentDirection = lTransportDirection;
+            Vector3 lCurrentDirection = lSlopeVelocityMag >= 0.01f ? (lSlopeVelocity / lSlopeVelocityMag) : lTransportDirection;
 
             // Steering
-            float lLoopTurnAngle = player.currentStickDirection.x * Time.deltaTime * player.loopSteerSpeed;
+            float lLoopTurnAngle = player.currentStickDirection.x * Time.fixedDeltaTime * player.loopSteerSpeed;
             Vector3 lLoopDir = Quaternion.AngleAxis(lLoopTurnAngle, lNormal) * lTransportDirection;
             lLoopDir = Vector3.ProjectOnPlane(lLoopDir, lNormal);
             lLoopDir = lLoopDir.sqrMagnitude > 0.001f ? lLoopDir.normalized : lTransportDirection;
@@ -224,21 +220,58 @@ namespace Com.IsartDigital.player
         {
             rb.linearDamping = 0f;
 
-            float lPreJumpSpeed = player.ActualMoveSpeed;
+            // preserves momentum 
             Vector3 lVelocity = rb.linearVelocity;
-            float lUpwardCarry = lVelocity.y > 0f
-                ? Mathf.Min(lVelocity.y * 0.35f, player.jumpForce * 0.5f) : 0f;
-            float lJumpVelocity = player.jumpForce / Mathf.Max(0.01f, rb.mass);
-            lVelocity.y = lUpwardCarry + lJumpVelocity;
+            if (!player.isGrounded && player.lastGroundedVelocity.sqrMagnitude > lVelocity.sqrMagnitude)
+                lVelocity = player.lastGroundedVelocity;
 
-            if (Vector3.Dot(Vector3.up, player.lastGroundNormal) < player.perfectJumpThreshold)
+            // Lip Memory
+            Vector3 lSurfaceNormal = player.GetBestJumpNormal();
+            float lJumpImpulse = player.jumpForce / Mathf.Max(0.01f, rb.mass);
+
+            // Upside-down
+            if (lSurfaceNormal.y < 0f)
             {
-                Debug.Log($"Jump U");
-                lVelocity.x = 0f;
-                lVelocity.z = 0f;
-                lVelocity.y *= Mathf.Max(1f, lPreJumpSpeed * player.perfectJumpSpeedMultiply);
-                lVelocity.y = Mathf.Clamp(lVelocity.y, 1f, player.maxSpeed);
+                lVelocity += lSurfaceNormal * lJumpImpulse;
+                rb.linearVelocity = lVelocity;
+                return;
             }
+
+            // Slope angle
+            float lSlopeAngle = Vector3.Angle(Vector3.up, lSurfaceNormal);
+            Vector3 lSlopeUp = Vector3.ProjectOnPlane(Vector3.up, lSurfaceNormal);
+            float lUphillAlignment = 0f;
+            if (lSlopeUp.sqrMagnitude > 0.001f && lVelocity.sqrMagnitude > PlayerController.MIN_SPEED_SQR)
+                lUphillAlignment = Vector3.Dot(lVelocity.normalized, lSlopeUp.normalized);
+
+            float lClimbFactor = Mathf.Clamp01(lUphillAlignment);
+
+            // Cut negative y on downhill
+            if (lVelocity.y < 0f) lVelocity.y = 0f;
+
+            // Quarter-pipe redirection
+            float lAngleFactor = Mathf.InverseLerp(player.verticalMinAngle, player.verticalMaxAngle, lSlopeAngle);
+            float lVerticalFactor = lAngleFactor * lClimbFactor;
+
+            if (lVerticalFactor > 0.001f && lVelocity.sqrMagnitude > PlayerController.MIN_SPEED_SQR)
+            {
+                float lSpeed = lVelocity.magnitude;
+                float lMaxRedirect = player.currentStickDirection.y > 0.2f
+                    ? player.verticalTransferRedirection
+                    : player.verticalHorizontalRedirection;
+
+                float lRedirect = lVerticalFactor * lMaxRedirect;
+                Vector3 lRedirectedDirection = Vector3.Slerp(lVelocity.normalized, Vector3.up, lRedirect).normalized;
+                lVelocity = lRedirectedDirection * lSpeed;
+            }
+
+            // Add small pop
+            Vector3 lJumpDirection = Vector3.Slerp(Vector3.up, lSurfaceNormal, player.slopeJumpNormalInfluence).normalized;
+            float lRampFactor = Mathf.InverseLerp(15f, 75f, lSlopeAngle) * lClimbFactor;
+            float lRampBonus = lRampFactor * lVelocity.magnitude * player.rampJumpSpeedBonus;
+
+            lVelocity += lJumpDirection * (lJumpImpulse + lRampBonus);
+            lVelocity.y = Mathf.Clamp(lVelocity.y, lJumpImpulse, player.maxJumpVerticalSpeed);
 
             rb.linearVelocity = lVelocity;
         }

@@ -61,10 +61,10 @@ namespace Com.IsartDigital.player
 
         [Header("Ramp & Curve Jump")]
         [Range(0f, 1f)] public float slopeJumpNormalInfluence = 0.3f;
-        public float vertMinAngle = 48f;
-        public float vertMaxAngle = 80f;
-        [Range(0f, 1f)] public float vertHorizontalRedirect = 0.9f;
-        [Range(0f, 1f)] public float vertTransferRedirect = 0.45f;
+        public float verticalMinAngle = 48f;
+        public float verticalMaxAngle = 80f;
+        [Range(0f, 1f)] public float verticalHorizontalRedirection = 0.9f;
+        [Range(0f, 1f)] public float verticalTransferRedirection = 0.45f;
         public float rampJumpSpeedBonus = 0.12f;
         public float maxJumpVerticalSpeed = 80f;
 
