@@ -2,6 +2,7 @@ using UnityEngine;
 using Com.IsartDigital.Input;
 using Com.IsartDigital.Utils;
 using Com.IsartDigital.StateMachine;
+using System;
 
 // Author : Romain Chevalier
 
@@ -99,8 +100,11 @@ namespace Com.IsartDigital.player
         public int collisionNormalCount;
 
         [Header("State Machine")]
+        public static Action OnKillPlayer { get; set; }
+        public static Action OnRespawnPlayer { get; set; }
         public PlayerGroundState groundState;
         public PlayerAirState airState;
+        public PlayerDeadState deadState;
         public StateMachineManager stateMachineManager;
 
         [Header("Input Buffer")]
@@ -157,9 +161,12 @@ namespace Com.IsartDigital.player
             InputManager.OnPlayerJump += BufferJump;
             InputManager.OnPlayerDash += BufferDash;
             InputManager.OnPlayerTuck += SetTuckState;
+            OnKillPlayer += Kill;
+            OnRespawnPlayer += Respawn;
 
             groundState = new PlayerGroundState(this, rb);
             airState = new PlayerAirState(this, rb);
+            deadState = new PlayerDeadState(this, rb);
 
             stateMachineManager = new StateMachineManager();
             stateMachineManager.ChangeState(airState);
@@ -400,6 +407,13 @@ namespace Com.IsartDigital.player
         public void Kill()
         {
             canMove = false;
+            stateMachineManager.ChangeState(deadState);
+        }
+
+        public void Respawn()
+        {
+            canMove = true;
+            stateMachineManager.ChangeState(airState);
         }
 
         protected virtual void OnDestroy()
