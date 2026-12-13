@@ -325,7 +325,7 @@ MonoBehaviour:
   gravityPullMultiply: 3
   groundStickForce: 20
   downhillAcceleration: 8
-  uphillDecceleration: 12
+  uphillDecceleration: 5
   minSpeedAcceleration: 30
   flatRollingFriction: 0.5
   overspeedDrag: 2
