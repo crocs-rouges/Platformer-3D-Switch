@@ -35,7 +35,7 @@ namespace Com.IsartDigital.player
         public float landingBoostMultiplier = 1.05f;
         public float tuckLandingBoostMultiplier = 1.2f;
         public const float GROUND_ANGLE_THRESHOLD = 0.05f;
-        public const float MIN_SPEED_EPSILON_SQR = 0.0001f;
+        public const float MIN_SPEED_SQR = 0.0001f;
 
         [Header("Movement")]
         public float directionMultiplyer = 0.4f;
@@ -54,6 +54,19 @@ namespace Com.IsartDigital.player
         public Vector3 targetMoveDirection;
         public Vector3 lastAirVelocity;
         public bool canMove = true;
+
+        [Header("Loop & Curve Movement")]
+        public float loopSteerSpeed = 120f;
+        public float loopStickSpeedFactor = 0.8f;
+
+        [Header("Ramp & Curve Jump")]
+        [Range(0f, 1f)] public float slopeJumpNormalInfluence = 0.3f;
+        public float vertMinAngle = 48f;
+        public float vertMaxAngle = 80f;
+        [Range(0f, 1f)] public float vertHorizontalRedirect = 0.9f;
+        [Range(0f, 1f)] public float vertTransferRedirect = 0.45f;
+        public float rampJumpSpeedBonus = 0.12f;
+        public float maxJumpVerticalSpeed = 80f;
 
         [Header("Tuck")]
         public bool isTuck = false;
@@ -140,7 +153,7 @@ namespace Com.IsartDigital.player
                     ? Vector3.ProjectOnPlane(rb.linearVelocity, groundNormal)
                     : new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-                return lActualSpeed.sqrMagnitude < MIN_SPEED_EPSILON_SQR ? 0f : lActualSpeed.magnitude;
+                return lActualSpeed.sqrMagnitude < MIN_SPEED_SQR ? 0f : lActualSpeed.magnitude;
             }
         }
         #region MonoBehaviour
@@ -287,12 +300,12 @@ namespace Com.IsartDigital.player
 
             if (collisionNormalCount > 0)
             {
-                if (concaveLeadWeight > 0f && concaveLeadNormal.sqrMagnitude > MIN_SPEED_EPSILON_SQR)
+                if (concaveLeadWeight > 0f && concaveLeadNormal.sqrMagnitude > MIN_SPEED_SQR)
                 {
                     lNormalSum = concaveLeadNormal.normalized;
                     lHitCount = 1;
                 }
-                else if (collisionNormalSum.sqrMagnitude > MIN_SPEED_EPSILON_SQR)
+                else if (collisionNormalSum.sqrMagnitude > MIN_SPEED_SQR)
                 {
                     lNormalSum += collisionNormalSum.normalized;
                     lHitCount++;
@@ -301,10 +314,10 @@ namespace Com.IsartDigital.player
 
             ResetCollisionCache();
 
-            bool lFoundGround = lHitCount > 0 && lNormalSum.sqrMagnitude > MIN_SPEED_EPSILON_SQR;
+            bool lFoundGround = lHitCount > 0 && lNormalSum.sqrMagnitude > MIN_SPEED_SQR;
             Vector3 lNormal = lFoundGround ? lNormalSum.normalized : Vector3.up;
 
-            // Detach from steep walls or upside-down loops if speed drops too low
+            // Detach from walls if not enough speed
             if (lFoundGround && lNormal.y < minWalkableNormalY)
             {
                 float lSurfaceSpeed = Vector3.ProjectOnPlane(rb.linearVelocity, lNormal).magnitude;
@@ -359,7 +372,7 @@ namespace Com.IsartDigital.player
 
             return rb.linearVelocity.y < -2f
                 && pNormal.y >= 0.05f
-                && rb.linearVelocity.sqrMagnitude > MIN_SPEED_EPSILON_SQR
+                && rb.linearVelocity.sqrMagnitude > MIN_SPEED_SQR
                 && Vector3.Dot(rb.linearVelocity.normalized, pNormal) < -0.1f;
         }
 
@@ -407,7 +420,7 @@ namespace Com.IsartDigital.player
             bool lIsGroundLayer = ((1 << pCollision.gameObject.layer) & whatIsGround.value) != 0;
             if (!lIsGroundLayer) return;
 
-            Vector3 lVelDir = rb.linearVelocity.sqrMagnitude > MIN_SPEED_EPSILON_SQR
+            Vector3 lVelDir = rb.linearVelocity.sqrMagnitude > MIN_SPEED_SQR
                 ? rb.linearVelocity.normalized : Vector3.zero;
 
             int lContactCount = pCollision.contactCount;
