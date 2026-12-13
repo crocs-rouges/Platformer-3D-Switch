@@ -22,15 +22,13 @@ namespace Com.IsartDigital.UI
         {
             gameObject.SetActive(true);
             SetCanvasGroupState(true);
-            if (backgroundImage != null) backgroundImage.raycastTarget = true;
         }
 
         public virtual void Close()
         {
             if (!gameObject.activeInHierarchy) return;
             SetCanvasGroupState(false);
-            if (backgroundImage != null) backgroundImage.raycastTarget = false;
-            gameObject.SetActive(false);
+            // gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -42,6 +40,7 @@ namespace Com.IsartDigital.UI
             if (canvasGroup == null) return;
             canvasGroup.alpha = pIsOpen ? 1f : 0f;
             canvasGroup.blocksRaycasts = pIsOpen;
+            if (backgroundImage != null) backgroundImage.raycastTarget = pIsOpen;
             canvasGroup.interactable = pIsOpen;
         }
 

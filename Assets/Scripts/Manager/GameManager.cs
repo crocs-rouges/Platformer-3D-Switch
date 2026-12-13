@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using Com.IsartDigital.player;
 using Com.IsartDigital.Utils;
+using Com.IsartDigital.UI;
 
 // Author : Romain Chevalier
 
@@ -12,6 +13,7 @@ namespace Com.IsartDigital
     {
         public static Action<int, int> OnLetterChange { get; set; }
         public static Action<int, int> OnWheelChange { get; set; }
+        public static Action OnWin { get; set; }
 
         private int finishLetterNumber;
         private int finishWheelNumber;
@@ -74,6 +76,7 @@ namespace Com.IsartDigital
 
             // Show Win Screen
             PlayerController.OnKillPlayer?.Invoke();
+            OnWin?.Invoke();
 
         }
     }
