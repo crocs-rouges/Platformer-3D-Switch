@@ -63,7 +63,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0.7102103, g: 1, b: 0.46855342, a: 0.392}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -198,7 +198,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 340.15
+  m_fontSize: 237.4
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -335,7 +335,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 1861.75
+  m_fontSize: 512.15
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -415,10 +415,10 @@ RectTransform:
   - {fileID: 611904773617108051}
   m_Father: {fileID: 420863140320955501}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -1508.8608, y: -735.60425}
-  m_SizeDelta: {x: -5875, y: -3650}
+  m_AnchorMin: {x: 0.1991639, y: 0.30064428}
+  m_AnchorMax: {x: 0.39536455, y: 0.5}
+  m_AnchoredPosition: {x: 2.5150146, y: 4.958496}
+  m_SizeDelta: {x: -33, y: -18.399902}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &959995996279031681
 CanvasRenderer:
@@ -558,10 +558,10 @@ RectTransform:
   - {fileID: 8686629918933416615}
   m_Father: {fileID: 420863140320955501}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 1531.9904, y: -735.60425}
-  m_SizeDelta: {x: -5875, y: -3650}
+  m_AnchorMin: {x: 0.62542474, y: 0.30064428}
+  m_AnchorMax: {x: 0.84887624, y: 0.5}
+  m_AnchoredPosition: {x: 5.4365234, y: 17.37732}
+  m_SizeDelta: {x: -68, y: 7}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7083356044754404757
 CanvasRenderer:
@@ -758,7 +758,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 621.2
+  m_fontSize: 292.1
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
