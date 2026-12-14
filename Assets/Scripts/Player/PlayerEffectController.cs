@@ -34,6 +34,11 @@ namespace Com.IsartDigital.player
         private Color targetOutlineColor;
         private Color currentOutlineColor;
 
+        [Header("Grapple")]
+        [SerializeField] private LineRenderer grappleLine;
+        [SerializeField] private Color grappleBaseColor = Color.white;
+        [SerializeField] private Color grappleChargedColor = Color.yellow;
+
         protected override void Start()
         {
             base.Start();
@@ -51,6 +56,12 @@ namespace Com.IsartDigital.player
             {
                 outlineMat.SetFloat(outlineThicknessID, 0f);
                 outlineMat.SetColor(outlineColorID, currentOutlineColor);
+            }
+
+            if (grappleLine != null)
+            {
+                grappleLine.positionCount = 2;
+                grappleLine.enabled = false;
             }
         }
 
@@ -103,6 +114,23 @@ namespace Com.IsartDigital.player
             }
 
             ApplySkateVisualRotation(lAnimRotation);
+            UpdateGrappleLine();
+        }
+
+        private void UpdateGrappleLine()
+        {
+            if (grappleLine == null) return;
+
+            grappleLine.enabled = isGrappling;
+            if (!isGrappling) return;
+
+            grappleLine.positionCount = 2;
+            grappleLine.SetPosition(0, transform.position);
+            grappleLine.SetPosition(1, grapplePosition);
+
+            Color lLineColor = Color.Lerp(grappleBaseColor, grappleChargedColor, grappleChargeRatio);
+            grappleLine.startColor = lLineColor;
+            grappleLine.endColor = lLineColor;
         }
 
         private void UpdateDashAnimationExit()

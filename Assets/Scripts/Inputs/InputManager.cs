@@ -42,6 +42,11 @@ namespace Com.IsartDigital.Input
         private InputAction playerTuckInput;
         private bool isTuckPressed;
 
+        [Header("Player Grapple")]
+        public static Action<bool> OnPlayerGrapple { get; set; }
+        private InputAction playerGrappleInput;
+        private bool isGrapplePressed;
+
         [Header("Player Dash")]
         public static Action<float> OnPlayerDash { get; set; }
         private InputAction playerDashInput;
@@ -73,6 +78,7 @@ namespace Com.IsartDigital.Input
             StartInput(ref playerMoveInput, PLAYER, "Move");
             StartInput(ref playerJumpInput, PLAYER, "Jump");
             StartInput(ref playerTuckInput, PLAYER, "Tuck");
+            StartInput(ref playerGrappleInput, PLAYER, "Grapple");
             StartInput(ref playerDashInput, PLAYER, "Dash");
             StartInput(ref resetToCheckPointInput, PLAYER, "Reset");
         }
@@ -94,6 +100,11 @@ namespace Com.IsartDigital.Input
                     isTuckPressed = false;
                     OnPlayerTuck?.Invoke(false);
                 }
+                if (isGrapplePressed)
+                {
+                    isGrapplePressed = false;
+                    OnPlayerGrapple?.Invoke(false);
+                }
                 return;
             }
             else SetMouseLookingState(true);
@@ -106,6 +117,7 @@ namespace Com.IsartDigital.Input
             UpdatePlayerJump();
             UpdatePlayerTuck();
             UpdatePlayerDash();
+            UpdatePlayerGrapple();
 
             UpdateResetToCheckPoint();
         }
@@ -168,6 +180,15 @@ namespace Com.IsartDigital.Input
 
             isTuckPressed = lIsPressed;
             OnPlayerTuck?.Invoke(isTuckPressed);
+        }
+
+        private void UpdatePlayerGrapple()
+        {
+            bool lIsPressed = playerGrappleInput.IsPressed();
+            if (lIsPressed == isGrapplePressed) return;
+
+            isGrapplePressed = lIsPressed;
+            OnPlayerGrapple?.Invoke(isGrapplePressed);
         }
 
         private void UpdatePlayerDash()

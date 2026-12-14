@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 // Author : Romain Chevalier
 
@@ -14,6 +15,7 @@ namespace Com.IsartDigital.player
         /// </summary>
         public static Action<bool> OnPlayerSpeedTreshOld { get; set; }
         public static Action<bool> OnPlayerTuck { get; set; }
+        public static Action<bool, Vector3> OnPlayerGrapple { get; set; }
         // public static Action OnPlayerSpeedEffect { get; set; }
         //     public static Action OnPlayerDash { get; set; }
         //     public static Action OnPlayerDash { get; set; }

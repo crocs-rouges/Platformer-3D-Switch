@@ -103,6 +103,32 @@ namespace Com.IsartDigital.player
         public int numberOfDash;
         public float dashCoolDown;
 
+        [Header("Grapple")]
+        public LayerMask whatIsGrapple;
+        public float grappleDistance = 58f;
+        public float minGrappleDistance = 3f;
+        public float minOrbitRadius = 4f;
+        [Range(-1f, 1f)] public float grappleTargetMinDot = -0.35f;
+        public float speedMultiplyInSeconds = 1.15f;
+        public float minOrbitSpeed = 20f;
+        public float grappleGravityMultiplier = 0.15f;
+        public float maxGrappleDuration = 3f;
+        public float maxOrbitAngle = 270f;
+        public float slingshotMinChargeAngle = 25f;
+        public float slingshotFullChargeAngle = 120f;
+        public float maxSlingshotBoostMultiplier = 1.25f;
+        public float grappleJumpUpForce = 18f;
+        public float grappleReattachCooldown = 0.25f;
+        public Vector3 grapplePosition;
+        public bool isGrappling = false;
+        [HideInInspector] public Collider currentGrappleCollider;
+        [HideInInspector] public Collider highlightedGrappleCollider;
+        [HideInInspector] public float grappleChargeRatio;
+
+        private Collider lastGrappleCollider;
+        private float grappleReattachTimer;
+        private readonly Collider[] grappleOverlapBuffer = new Collider[16];
+
         [Header("Ground Check")]
         [SerializeField] private SphereCollider sphereCollider;
         public float playerHeight;
@@ -133,6 +159,7 @@ namespace Com.IsartDigital.player
         public PlayerGroundState groundState;
         public PlayerAirState airState;
         public PlayerDeadState deadState;
+        public PlayerGrappleState grappleState;
         public StateMachineManager stateMachineManager;
 
         [Header("Input Buffer")]
@@ -141,12 +168,14 @@ namespace Com.IsartDigital.player
         private float dashBufferTimer;
         private float bufferedDashDirection;
         private bool requestedTuckState;
+        private bool requestedGrappleState;
         protected float currentVisualYaw;
 
         public bool HasJumpBuffer => jumpBufferTimer > 0f;
         public bool HasDashBuffer => dashBufferTimer > 0f;
         public bool HasTuckRequest => requestedTuckState;
         public float BufferedDashDirection => bufferedDashDirection;
+        public bool HasGrappleRequested => requestedGrappleState;
 
 
         public float ActualMoveSpeed
@@ -191,6 +220,7 @@ namespace Com.IsartDigital.player
             InputManager.OnPlayerJump += BufferJump;
             InputManager.OnPlayerDash += BufferDash;
             InputManager.OnPlayerTuck += SetTuckState;
+            InputManager.OnPlayerGrapple += SetGrappleState;
             OnKillPlayer += Kill;
             OnRespawnPlayer += Respawn;
 
@@ -200,6 +230,7 @@ namespace Com.IsartDigital.player
             groundState = new PlayerGroundState(this, rb);
             airState = new PlayerAirState(this, rb);
             deadState = new PlayerDeadState(this, rb);
+            grappleState = new PlayerGrappleState(this, rb);
 
             stateMachineManager = new StateMachineManager();
             stateMachineManager.ChangeState(airState);
@@ -223,7 +254,9 @@ namespace Com.IsartDigital.player
             if (!canMove)
             {
                 requestedTuckState = false;
+                requestedGrappleState = false;
                 TryTuck();
+                if (isGrappling) ForceCancelGrapple();
                 ResetCollisionCache();
                 rb.linearVelocity = Vector3.zero;
                 return;
@@ -233,6 +266,7 @@ namespace Com.IsartDigital.player
             UpdateInputBuffer();
             UpdateMoveDirection();
             UpdateGroundCheck();
+            TryGrapple();
 
             stateMachineManager.UpdateState();
 
@@ -245,6 +279,7 @@ namespace Com.IsartDigital.player
             if (dashCoolDown > 0f) dashCoolDown -= Time.fixedDeltaTime;
             if (jumpGroundCheckTimer > 0f) jumpGroundCheckTimer -= Time.fixedDeltaTime;
             if (lipMemoryTimer > 0f) lipMemoryTimer -= Time.fixedDeltaTime;
+            if (grappleReattachTimer > 0f) grappleReattachTimer -= Time.fixedDeltaTime;
         }
 
         public void StartJumpGroundGrace()
@@ -527,22 +562,23 @@ namespace Com.IsartDigital.player
         }
 
         private void SetTuckState(bool pIsTuck) => requestedTuckState = canMove && pIsTuck;
+        private void SetGrappleState(bool pIsGrappling)
+        {
+            requestedGrappleState = canMove && pIsGrappling;
+            if (pIsGrappling)
+            {
+                if (!canMove)
+                    Debug.Log("[Grapple] Input reçu mais canMove == false");
+                else if (highlightedGrappleCollider == null)
+                    Debug.Log($"[Grapple] Input reçu mais aucun pilier valide détecté (layerMask={whatIsGrapple.value}, range={grappleDistance}, minDot={grappleTargetMinDot})");
+            }
+        }
 
         private void BufferDash(float pDashDirection)
         {
             if (!canMove) return;
             dashBufferTimer = inputBufferDuration;
             bufferedDashDirection = pDashDirection;
-        }
-
-        private void TryWallJump()
-        {
-            WallJump();
-        }
-
-        protected virtual void WallJump()
-        {
-
         }
 
         private void TryTuck()
@@ -555,13 +591,142 @@ namespace Com.IsartDigital.player
             PlayerEvent.OnPlayerTuck?.Invoke(isTuck);
         }
 
+        public void TryGrapple()
+        {
+            if (isGrappling)
+            {
+                if (!requestedGrappleState)
+                    EndGrapple(false);
+                return;
+            }
+
+            highlightedGrappleCollider = FindBestGrappleCollider();
+            if (highlightedGrappleCollider != null)
+            {
+                Vector3 lPreviewAnchor = GetPillarAnchorPoint(highlightedGrappleCollider, transform.position);
+                Debug.DrawLine(transform.position, lPreviewAnchor, Color.cyan);
+            }
+            if (!requestedGrappleState || highlightedGrappleCollider == null) return;
+
+            // Prevent grappling while upside-down in a 360 loop or dead
+            if (stateMachineManager.CurrentState == deadState) return;
+            if (isGrounded && rawGroundNormal.y < 0f) return;
+
+            currentGrappleCollider = highlightedGrappleCollider;
+            grapplePosition = GetPillarAnchorPoint(currentGrappleCollider, transform.position);
+            isGrappling = true;
+            stateMachineManager.ChangeState(grappleState);
+        }
+
+        public void EndGrapple(bool pWithJump)
+        {
+            if (!isGrappling) return;
+
+            grappleState.ApplySlingshotReleaseBoost(pWithJump);
+
+            lastGrappleCollider = currentGrappleCollider;
+            grappleReattachTimer = grappleReattachCooldown;
+            currentGrappleCollider = null;
+            isGrappling = false;
+            grappleChargeRatio = 0f;
+
+            // Require a fresh press if ended automatically (jump / timeout / max angle)
+            if (pWithJump || requestedGrappleState)
+                requestedGrappleState = false;
+
+            if (pWithJump)
+            {
+                PlayerEvent.OnPlayerJump?.Invoke();
+                hasJump = true;
+                jumpCoolDownTimer = jumpCooldown;
+                ConsumeJumpBuffer();
+                StartJumpGroundGrace();
+                stateMachineManager.ChangeState(airState);
+            }
+            else if (isGrounded)
+            {
+                stateMachineManager.ChangeState(groundState);
+            }
+            else
+            {
+                stateMachineManager.ChangeState(airState);
+            }
+        }
+
+        private void ForceCancelGrapple()
+        {
+            currentGrappleCollider = null;
+            highlightedGrappleCollider = null;
+            isGrappling = false;
+            grappleChargeRatio = 0f;
+            requestedGrappleState = false;
+        }
+
+        public Vector3 GetPillarAnchorPoint(Collider pCollider, Vector3 pPlayerPosition)
+        {
+            if (pCollider == null) return grapplePosition;
+
+            Bounds lBounds = pCollider.bounds;
+            float lClampedY = Mathf.Clamp(pPlayerPosition.y + 0.5f, lBounds.min.y, lBounds.max.y);
+            return new Vector3(lBounds.center.x, lClampedY, lBounds.center.z);
+        }
+
+        private Collider FindBestGrappleCollider()
+        {
+            if (whatIsGrapple.value == 0) return null;
+
+            int lHitCount = Physics.OverlapSphereNonAlloc(
+                transform.position,
+                grappleDistance,
+                grappleOverlapBuffer,
+                whatIsGrapple,
+                QueryTriggerInteraction.Collide);
+
+            if (lHitCount <= 0) return null;
+
+            Vector3 lRefForward = cameraOrientation != null ? cameraOrientation.forward : transform.forward;
+            lRefForward.y = 0f;
+            lRefForward = lRefForward.sqrMagnitude > 0.001f ? lRefForward.normalized : transform.forward;
+
+            Collider lBestCollider = null;
+            float lBestScore = float.NegativeInfinity;
+
+            for (int lIndex = 0; lIndex < lHitCount; lIndex++)
+            {
+                Collider lCandidate = grappleOverlapBuffer[lIndex];
+                if (lCandidate == null) continue;
+                if (lCandidate == lastGrappleCollider && grappleReattachTimer > 0f) continue;
+
+                Vector3 lAnchor = GetPillarAnchorPoint(lCandidate, transform.position);
+                Vector3 lToAnchor = lAnchor - transform.position;
+                Vector3 lFlatToAnchor = new Vector3(lToAnchor.x, 0f, lToAnchor.z);
+                float lFlatDist = lFlatToAnchor.magnitude;
+
+                if (lFlatDist < minGrappleDistance) continue;
+
+                float lForwardDot = Vector3.Dot(lRefForward, lFlatToAnchor / lFlatDist);
+                if (lForwardDot < grappleTargetMinDot) continue;
+
+                float lScore = (lForwardDot * 2f) - (lFlatDist / Mathf.Max(1f, grappleDistance));
+                if (lScore > lBestScore)
+                {
+                    lBestScore = lScore;
+                    lBestCollider = lCandidate;
+                }
+            }
+
+            return lBestCollider;
+        }
+
         public void ConsumeJumpBuffer() => jumpBufferTimer = 0f;
         public void ConsumeDashBuffer() => dashBufferTimer = 0f;
         public void ConsumeTuckRequest() => requestedTuckState = false;
+        public void ConsummeGrappleRequest() => requestedGrappleState = false;
         #endregion
         #region Kill
         public void Kill()
         {
+            ForceCancelGrapple();
             canMove = false;
             stateMachineManager.ChangeState(deadState);
         }
@@ -581,6 +746,9 @@ namespace Com.IsartDigital.player
             dashBufferTimer = 0f;
             jumpGroundCheckTimer = 0f;
             lipMemoryTimer = 0f;
+            grappleReattachTimer = 0f;
+            lastGrappleCollider = null;
+            ForceCancelGrapple();
             isGrounded = false;
             rawGroundNormal = Vector3.up;
             groundNormal = Vector3.up;
@@ -609,6 +777,7 @@ namespace Com.IsartDigital.player
             InputManager.OnPlayerJump -= BufferJump;
             InputManager.OnPlayerDash -= BufferDash;
             InputManager.OnPlayerTuck -= SetTuckState;
+            InputManager.OnPlayerGrapple -= SetGrappleState;
             OnKillPlayer -= Kill;
             OnRespawnPlayer -= Respawn;
             InputManager.OnResetToCheckPoint -= Respawn;
