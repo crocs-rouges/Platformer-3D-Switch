@@ -226,7 +226,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: ebca44ca626d73a4d8ad593e1942679f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -342,6 +342,15 @@ MonoBehaviour:
   targetMoveDirection: {x: 0, y: 0, z: 0}
   lastAirVelocity: {x: 0, y: 0, z: 0}
   canMove: 1
+  loopSteerSpeed: 120
+  loopStickSpeedFactor: 0.8
+  slopeJumpNormalInfluence: 0.3
+  verticalMinAngle: 48
+  verticalMaxAngle: 80
+  verticalHorizontalRedirection: 0.9
+  verticalTransferRedirection: 0.45
+  rampJumpSpeedBonus: 0.12
+  maxJumpVerticalSpeed: 80
   isTuck: 0
   jumpForce: 10
   jumpCooldown: 0.1
@@ -362,16 +371,22 @@ MonoBehaviour:
   timeBeforeNewDash: 0.3
   numberOfDash: 0
   dashCoolDown: 0
+  sphereCollider: {fileID: 0}
   playerHeight: 1
   whatIsGround:
     serializedVersion: 2
     m_Bits: 64
-  groundRaySampleOffset: 1.35
+  groundProbeExtraDistance: 0.3
+  groundProbeCastStartOffset: 0.2
   slopeAlignSpeed: 50
   airAlignSpeed: 4
   minWalkableNormalY: 0.2
-  collisionNormalSum: {x: 0, y: 0, z: 0}
-  collisionNormalCount: 0
+  minContinuousNormalDot: 0.5
+  minLoopStickSpeed: 25
+  loopDetachGraceDelay: 0.15
+  lipMemoryDuration: 0.15
+  bestLipNormal: {x: 0, y: 1, z: 0}
+  lastGroundedVelocity: {x: 0, y: 0, z: 0}
   inputBufferDuration: 0.15
   visualAnimator: {fileID: 3554086572615237563}
   maxDeckTiltAngle: 15

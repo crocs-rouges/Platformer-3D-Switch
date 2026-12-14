@@ -26,6 +26,12 @@ namespace Com.IsartDigital.player
         public float gravityPullMultiply = 3f;
         public float groundStickForce = 20f;
 
+        [Header("Air Feel")]
+        public float apexVerticalSpeedThreshold = 4f;
+        [Range(0.2f, 1f)] public float apexGravityMultiplier = 0.7f;
+        public float apexAirControlMultiplier = 1.35f;
+        public float fallGravityMultiplier = 1.25f;
+
         [Header("Acceleration")]
         public float downhillAcceleration = 20f;
         public float uphillDecceleration = 10f;
@@ -262,9 +268,9 @@ namespace Com.IsartDigital.player
                 isGrounded = false;
                 ResetCollisionCache();
 
-                float lGraceAlignFactor = UsefulValues.GetFixedSmoothFactor(airAlignSpeed);
                 rawGroundNormal = Vector3.up;
-                groundNormal = Vector3.Slerp(groundNormal, Vector3.up, lGraceAlignFactor).normalized;
+                float lGraceAlignSpeed = groundNormal.y < 0f ? airAlignSpeed * 2f : airAlignSpeed;
+                AlignGroundNormal(Vector3.up, lGraceAlignSpeed);
                 return;
             }
 
@@ -332,9 +338,10 @@ namespace Com.IsartDigital.player
             isGrounded = lFoundGround;
             rawGroundNormal = lNormal;
 
-            float lAlignSpeed = isGrounded ? slopeAlignSpeed : airAlignSpeed;
-            float lAlignFactor = UsefulValues.GetFixedSmoothFactor(lAlignSpeed);
-            groundNormal = Vector3.Slerp(groundNormal, rawGroundNormal, lAlignFactor).normalized;
+            float lAlignSpeed = isGrounded
+                ? slopeAlignSpeed
+                : (groundNormal.y < 0f ? airAlignSpeed * 2f : airAlignSpeed);
+            AlignGroundNormal(rawGroundNormal, lAlignSpeed);
 
             Debug.DrawRay(lSphereCenter, rawGroundNormal * 2f, Color.yellow);
             Debug.DrawRay(lSphereCenter, groundNormal * 2f, Color.cyan);
@@ -398,6 +405,20 @@ namespace Com.IsartDigital.player
                 return bestLipNormal;
 
             return isGrounded ? rawGroundNormal : lastGroundNormal;
+        }
+
+        private void AlignGroundNormal(Vector3 pTargetNormal, float pAlignSpeed)
+        {
+            float lAlignFactor = UsefulValues.GetFixedSmoothFactor(pAlignSpeed);
+            if (Vector3.Dot(groundNormal, pTargetNormal) < -0.95f)
+            {
+                Vector3 lAxis = transform.right.sqrMagnitude > 0.001f ? transform.right : Vector3.right;
+                Vector3 lNudged = Quaternion.AngleAxis(20f, lAxis) * groundNormal;
+                groundNormal = Vector3.Slerp(lNudged, pTargetNormal, lAlignFactor).normalized;
+                return;
+            }
+
+            groundNormal = Vector3.Slerp(groundNormal, pTargetNormal, lAlignFactor).normalized;
         }
 
         private void ResetCollisionCache()

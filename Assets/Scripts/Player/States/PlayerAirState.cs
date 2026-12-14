@@ -29,22 +29,43 @@ namespace Com.IsartDigital.player
             if (player.cameraOrientation != null)
                 lastCamYaw = player.cameraOrientation.eulerAngles.y;
 
+            airForward = ComputeInitialAirForward();
+
+            Vector3 lVisualUp = player.groundNormal.sqrMagnitude > 0.001f ? player.groundNormal : Vector3.up;
+            targetAirForward = Vector3.ProjectOnPlane(airForward, lVisualUp);
+            if (targetAirForward.sqrMagnitude > 0.001f) targetAirForward.Normalize();
+            else targetAirForward = airForward;
+        }
+
+        private Vector3 ComputeInitialAirForward()
+        {
+            // Follow horizontal flight trajectory when exiting ramp
+            Vector3 lFlatVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            if (lFlatVelocity.sqrMagnitude > 4f)
+                return lFlatVelocity.normalized;
+
+            // Fallback
             Vector3 lFlatForward = player.transform.forward;
             lFlatForward.y = 0f;
+            if (lFlatForward.sqrMagnitude > 0.05f)
+                return lFlatForward.normalized;
 
-            if (lFlatForward.sqrMagnitude < 0.001f)
+            // Pure vertical quarter-pipe launch
+            Vector3 lFromRamp = -player.lastGroundNormal;
+            lFromRamp.y = 0f;
+            if (lFromRamp.sqrMagnitude > 0.001f)
+                return lFromRamp.normalized;
+
+            // Camera fallback
+            if (player.cameraOrientation != null)
             {
-                lFlatForward = -player.groundNormal;
-                lFlatForward.y = 0f;
-            }
-            if (lFlatForward.sqrMagnitude < 0.001f && player.cameraOrientation != null)
-            {
-                lFlatForward = player.cameraOrientation.forward;
-                lFlatForward.y = 0f;
+                Vector3 lCamForward = player.cameraOrientation.forward;
+                lCamForward.y = 0f;
+                if (lCamForward.sqrMagnitude > 0.001f)
+                    return lCamForward.normalized;
             }
 
-            airForward = lFlatForward.sqrMagnitude > 0.001f ? lFlatForward.normalized : Vector3.forward;
-            targetAirForward = player.transform.forward;
+            return Vector3.forward;
         }
 
         public void UpdateState()
@@ -52,6 +73,12 @@ namespace Com.IsartDigital.player
             if (player.isGrounded)
             {
                 player.stateMachineManager.ChangeState(player.groundState);
+                return;
+            }
+
+            if (TryCoyoteJump())
+            {
+                EnterState();
                 return;
             }
 
@@ -68,10 +95,22 @@ namespace Com.IsartDigital.player
             player.lastAirVelocity = rb.linearVelocity;
         }
 
+        private bool TryCoyoteJump()
+        {
+            if (!player.HasJumpBuffer || player.coyoteTimeTimer <= 0f
+                || player.hasJump || player.jumpCoolDownTimer > 0f)
+                return false;
+
+            player.groundState.TryJump();
+            return true;
+        }
+
         private void Move()
         {
             float lDeltaYaw = 0f;
-            Vector3 lCamRight = player.transform.right;
+            Vector3 lCamRight = Vector3.Cross(Vector3.up, airForward);
+            if (lCamRight.sqrMagnitude > 0.001f) lCamRight.Normalize();
+            else lCamRight = player.transform.right;
 
             if (player.cameraOrientation != null)
             {
@@ -88,23 +127,27 @@ namespace Com.IsartDigital.player
             airForward.y = 0f;
             if (airForward.sqrMagnitude > 0.001f) airForward.Normalize();
 
-            targetAirForward = Vector3.ProjectOnPlane(airForward, player.groundNormal);
+            Vector3 lVisualUp = player.groundNormal.sqrMagnitude > 0.001f ? player.groundNormal : Vector3.up;
+            targetAirForward = Vector3.ProjectOnPlane(airForward, lVisualUp);
             if (targetAirForward.sqrMagnitude < 0.001f)
-                targetAirForward = Vector3.ProjectOnPlane(player.transform.forward, player.groundNormal);
-            if (targetAirForward.sqrMagnitude < 0.001f) targetAirForward = player.transform.forward;
+                targetAirForward = Vector3.ProjectOnPlane(player.transform.forward, lVisualUp);
+            if (targetAirForward.sqrMagnitude < 0.001f)
+                targetAirForward = airForward;
+            targetAirForward.Normalize();
 
-            Vector3 lForwardNormalized = targetAirForward.normalized;
-            Vector3 lAirRight = Vector3.Cross(player.groundNormal, lForwardNormalized);
+            Vector3 lAirRight = Vector3.Cross(lVisualUp, targetAirForward);
             if (lAirRight.sqrMagnitude > 0.001f) lAirRight.Normalize();
 
             float lLateralInput = player.currentStickDirection.x * player.directionMultiplyer;
-            airMoveDirection = lForwardNormalized + lAirRight * lLateralInput;
+            airMoveDirection = targetAirForward + lAirRight * lLateralInput;
 
             if (Mathf.Abs(lLateralInput) > 0.001f)
             {
-                Vector3 lAirStrafe = Vector3.ProjectOnPlane(lCamRight * lLateralInput, player.groundNormal);
-                if (lAirStrafe.sqrMagnitude > 0.00001f)
-                    rb.AddForce(lAirStrafe * player.airStrafeAcceleration, ForceMode.Acceleration);
+                bool lIsAtApex = Mathf.Abs(rb.linearVelocity.y) <= player.apexVerticalSpeedThreshold;
+                float lControlMultiplier = lIsAtApex ? player.apexAirControlMultiplier : 1f;
+
+                // horizontal air-strafe
+                rb.AddForce(lCamRight * (lLateralInput * player.airStrafeAcceleration * lControlMultiplier), ForceMode.Acceleration);
             }
         }
 
@@ -115,13 +158,32 @@ namespace Com.IsartDigital.player
             if (lFlatSpeed <= player.maxSpeed) return;
 
             float lTargetSpeed = Mathf.Lerp(lFlatSpeed, player.maxSpeed, UsefulValues.GetFixedSmoothFactor(player.overspeedDrag));
-            Vector3 lLimitedVel = (lFlatVel / lFlatSpeed) * lTargetSpeed;
+            Vector3 lLimitedVel = lFlatVel / lFlatSpeed * lTargetSpeed;
             rb.linearVelocity = new Vector3(lLimitedVel.x, rb.linearVelocity.y, lLimitedVel.z);
         }
 
         private void ApplyGravity()
         {
-            rb.AddForce(Vector3.down * (player.gravityForce * player.gravityMultiply), ForceMode.Acceleration);
+            float lVerticalSpeed = rb.linearVelocity.y;
+            float lGravityScale;
+
+            if (lVerticalSpeed > player.apexVerticalSpeedThreshold)
+                // Rising
+                lGravityScale = 1f;
+            else if (lVerticalSpeed > 0f)
+                // Rising near apex
+                lGravityScale = player.isTuck ? 1f : player.apexGravityMultiplier;
+            else if (player.isTuck)
+                // Falling in Tuck
+                lGravityScale = Mathf.Max(player.fallGravityMultiplier, player.gravityPullMultiply);
+            else if (lVerticalSpeed >= -player.apexVerticalSpeedThreshold)
+                // Falling near apex
+                lGravityScale = player.apexGravityMultiplier;
+            else
+                // Normal descent
+                lGravityScale = player.fallGravityMultiplier;
+
+            rb.AddForce(Vector3.down * (player.gravityForce * lGravityScale), ForceMode.Acceleration);
         }
 
         #region Dash
@@ -147,8 +209,11 @@ namespace Com.IsartDigital.player
 
         private void Dash(float pDirection)
         {
-            Vector3 lDashDirection = new Vector3(pDirection, 0f, 1f).normalized;
-            lDashDirection = rb.transform.rotation * lDashDirection;
+            Vector3 lFlatRight = Vector3.Cross(Vector3.up, airForward);
+            if (lFlatRight.sqrMagnitude > 0.001f) lFlatRight.Normalize();
+            else lFlatRight = Vector3.right;
+
+            Vector3 lDashDirection = airForward + lFlatRight * pDirection;
             lDashDirection.y = 0f;
             if (lDashDirection.sqrMagnitude > 0.001f) lDashDirection.Normalize();
             else lDashDirection = airForward;
