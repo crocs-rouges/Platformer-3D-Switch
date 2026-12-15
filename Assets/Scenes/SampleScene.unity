@@ -15856,6 +15856,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.CameraController
   cinemachineOrbitalFollow: {fileID: 1294403890}
   cinemachineTuckCamera: {fileID: 364210586}
+  cinemachinedollyCamera: {fileID: 1530457050}
   zoomSmoothFactor: 2
   minZoom: 5
   maxZoom: 10
@@ -93876,7 +93877,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1530457045}
   - component: {fileID: 1530457049}
-  - component: {fileID: 1530457048}
+  - component: {fileID: 1530457050}
   - component: {fileID: 1530457047}
   - component: {fileID: 1530457046}
   m_Layer: 0
@@ -93895,7 +93896,7 @@ Transform:
   m_GameObject: {fileID: 1530457044}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00170208, y: 0.9945132, z: -0.10330588, w: -0.016385723}
-  m_LocalPosition: {x: 110.00002, y: 49.406353, z: 328.58347}
+  m_LocalPosition: {x: 417.06552, y: 72.1, z: 482.30005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -93950,30 +93951,6 @@ MonoBehaviour:
       m_Bits: 4294967295
     MaximumRaycast: 10
     Damping: 0.5
---- !u!114 &1530457048
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1530457044}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 28e2023ac4c6b204e9bad440d2cea142, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDollyLookAtTargets
-  Targets:
-    m_IndexUnit: 2
-    m_DefaultValue:
-      LookAt: {fileID: 0}
-      Offset: {x: 0, y: 0, z: 0}
-      Easing: 1
-    m_DataPoints:
-    - m_Index: 0
-      m_Value:
-        LookAt: {fileID: 7010727984401000482}
-        Offset: {x: 0, y: 0, z: 0}
-        Easing: 1
 --- !u!114 &1530457049
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -94017,6 +93994,42 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!114 &1530457050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1530457044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90eebaab98e4b44b0ba8c79821e554e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
+  m_SplineSettings:
+    Spline: {fileID: 7010727984401000484}
+    Position: 0
+    Units: 1
+  SplineOffset: {x: 0, y: 0, z: 0}
+  CameraRotation: 0
+  Damping:
+    Enabled: 0
+    Position: {x: 0, y: 0, z: 0}
+    Angular: 0
+  AutomaticDolly:
+    Enabled: 1
+    Method:
+      rid: 7041096890571030655
+  m_LegacyPosition: -1
+  m_LegacyUnits: 0
+  m_LegacySpline: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 7041096890571030655
+      type: {class: SplineAutoDolly/FixedSpeed, ns: Unity.Cinemachine, asm: Unity.Cinemachine}
+      data:
+        Speed: 5
 --- !u!1001 &1532761417
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -126451,6 +126464,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 818379130}
     m_Modifications:
+    - target: {fileID: 3112472954800256644, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3112472954800256644, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.6592468
+      objectReference: {fileID: 0}
+    - target: {fileID: 3112472954800256644, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.29874206
+      objectReference: {fileID: 0}
     - target: {fileID: 3556476290663859458, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_Name
       value: Player
@@ -126463,6 +126488,10 @@ PrefabInstance:
       propertyPath: cameraOrientation
       value: 
       objectReference: {fileID: 330585546}
+    - target: {fileID: 6002673472162131438, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.78
+      objectReference: {fileID: 0}
     - target: {fileID: 6643793408833650921, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
       propertyPath: m_LocalPosition.x
       value: 411.91
@@ -126503,6 +126532,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6886988055053886191, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+      propertyPath: m_Name
+      value: Player Spline
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -126529,6 +126562,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 175cb003e9f76364b9704cace6d2d6c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Com.IsartDigital.PlayerEffectController
+--- !u!114 &7010727984401000484 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7983850523020332524, guid: 758fd92adea0b38499e29ebc042c50e3, type: 3}
+  m_PrefabInstance: {fileID: 7010727984401000480}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
 --- !u!1001 &7421518059123749035
 PrefabInstance:
   m_ObjectHideFlags: 0

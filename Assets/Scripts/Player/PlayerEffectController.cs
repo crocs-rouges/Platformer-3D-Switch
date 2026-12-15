@@ -1,3 +1,4 @@
+using Com.IsartDigital.Input;
 using UnityEngine;
 
 // Author : Romain Chevalier
@@ -7,6 +8,10 @@ namespace Com.IsartDigital.player
     public class PlayerEffectController : PlayerController
     {
         [SerializeField] private Animator visualAnimator;
+        [SerializeField] private GameObject classicSkate;
+        [SerializeField] private Animator skateRigAnimator;
+        private bool isTwerking;
+        private bool hasEnteredTwerkState;
 
         [Header("Rotation")]
         [SerializeField] private float maxDeckTiltAngle = 15f;
@@ -44,11 +49,32 @@ namespace Com.IsartDigital.player
             base.Start();
             if (deck != null) deckBaseLocalRotation = deck.transform.localRotation;
 
+            if (skateRigAnimator == null && skateVisual != null)
+            {
+                foreach (Animator lAnimator in skateVisual.GetComponentsInChildren<Animator>(true))
+                {
+                    if (lAnimator != visualAnimator && lAnimator.avatar != null && lAnimator.avatar.isHuman)
+                    {
+                        skateRigAnimator = lAnimator;
+                        break;
+                    }
+                }
+            }
+
+            if (classicSkate == null && deck != null)
+                classicSkate = deck.transform.parent != null ? deck.transform.parent.gameObject : deck;
+
+            if (classicSkate != null)
+                classicSkate.SetActive(true);
+            if (skateRigAnimator != null)
+                skateRigAnimator.gameObject.SetActive(false);
+
             PlayerEvent.OnPlayerJump += JumpEffect;
             // PlayerEvent.OnPlayerLand += JumpEffect;
             PlayerEvent.OnPlayerDash += DashEffect;
             PlayerEvent.OnPlayerTuck += TuckEffect;
             PlayerEvent.OnPlayerSpeedTreshOld += SpeedThresHold;
+            InputManager.OnPlayerTwerk += TwerkEffect;
 
             currentOutlineColor = outlineColorGreen;
             targetOutlineColor = outlineColorGreen;
@@ -101,6 +127,7 @@ namespace Com.IsartDigital.player
             // Update Outline based on Tuck & Ground Normal
             UpdateTuckOutline();
             UpdateDashAnimationExit();
+            UpdateTwerkAnimationExit();
         }
 
         protected override void LateUpdate()
@@ -187,12 +214,14 @@ namespace Com.IsartDigital.player
 
         private void JumpEffect()
         {
+            StopTwerkEffect();
             if (visualAnimator != null)
                 visualAnimator.Play("KickFlip", 0, 0f);
         }
 
         private void DashEffect(float pDashDirection)
         {
+            StopTwerkEffect();
             PlayDashAnimation(pDashDirection);
             if (dashParticle != null)
                 dashParticle.Play();
@@ -222,11 +251,61 @@ namespace Com.IsartDigital.player
             }
 
             // Squash for Tuck
+            StopTwerkEffect();
             if (skateVisual != null)
             {
                 Vector3 lSquash = new Vector3(1f, 0.5f, 1f);
                 skateVisual.transform.localScale = lSquash;
             }
+        }
+
+        private void TwerkEffect()
+        {
+            if (skateRigAnimator == null) return;
+
+            isTwerking = true;
+            hasEnteredTwerkState = false;
+
+            if (classicSkate != null)
+                classicSkate.SetActive(false);
+
+            if (!skateRigAnimator.gameObject.activeSelf)
+                skateRigAnimator.gameObject.SetActive(true);
+
+            skateRigAnimator.Rebind();
+            skateRigAnimator.Update(0f);
+            skateRigAnimator.Play("TwerkEffect", 0, 0f);
+            Debug.Log("Twerking");
+        }
+
+        private void UpdateTwerkAnimationExit()
+        {
+            if (!isTwerking || skateRigAnimator == null || !skateRigAnimator.isActiveAndEnabled) return;
+
+            AnimatorStateInfo lStateInfo = skateRigAnimator.GetCurrentAnimatorStateInfo(0);
+            if (!hasEnteredTwerkState)
+            {
+                if (lStateInfo.IsName("TwerkEffect"))
+                    hasEnteredTwerkState = true;
+                return;
+            }
+
+            if (!skateRigAnimator.IsInTransition(0) && !lStateInfo.IsName("TwerkEffect"))
+                StopTwerkEffect();
+        }
+
+        private void StopTwerkEffect()
+        {
+            if (!isTwerking) return;
+
+            isTwerking = false;
+            hasEnteredTwerkState = false;
+
+            if (skateRigAnimator != null)
+                skateRigAnimator.gameObject.SetActive(false);
+
+            if (classicSkate != null)
+                classicSkate.SetActive(true);
         }
 
         private void SpeedThresHold(bool pActivate)
@@ -243,6 +322,7 @@ namespace Com.IsartDigital.player
             PlayerEvent.OnPlayerDash -= DashEffect;
             PlayerEvent.OnPlayerTuck -= TuckEffect;
             PlayerEvent.OnPlayerSpeedTreshOld -= SpeedThresHold;
+            InputManager.OnPlayerTwerk -= TwerkEffect;
 
             if (outlineMat != null) outlineMat.SetFloat(outlineThicknessID, 0f);
         }

@@ -13,6 +13,7 @@ namespace Com.IsartDigital
     {
         [SerializeField] private CinemachineOrbitalFollow cinemachineOrbitalFollow;
         [SerializeField] private CinemachineOrbitalFollow cinemachineTuckCamera;
+        [SerializeField] private CinemachineSplineDolly cinemachinedollyCamera;
         private CinemachineCamera orbitalCamera;
         private CinemachineCamera tuckCamera;
 
@@ -46,6 +47,7 @@ namespace Com.IsartDigital
             OnCameraChangeTarget += ChangeCameraTarget;
             OnCameraZoomChangeFactor += ChangeZoom;
             PlayerEvent.OnPlayerTuck += ChangeCamera;
+            GameManager.OnWin += WinCameraChange;
 
             targetFOV = minFov;
             currentFOV = targetFOV;
@@ -107,6 +109,12 @@ namespace Com.IsartDigital
 
             // cinemachineOrbitalFollow.gameObject.SetActive(!pIsTuck);
             // cinemachineTuckCamera.gameObject.SetActive(pIsTuck);
+        }
+
+        private void WinCameraChange()
+        {
+            cinemachineOrbitalFollow.gameObject.SetActive(false);
+            cinemachinedollyCamera.gameObject.SetActive(true);
         }
     }
 }

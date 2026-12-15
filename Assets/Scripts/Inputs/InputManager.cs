@@ -55,6 +55,9 @@ namespace Com.IsartDigital.Input
         public static Action OnResetToCheckPoint { get; set; }
         private InputAction resetToCheckPointInput;
 
+        public static Action OnPlayerTwerk { get; set; }
+        private InputAction playerTwerkInput;
+
         #endregion
 
         #region GetInputs
@@ -80,6 +83,7 @@ namespace Com.IsartDigital.Input
             StartInput(ref playerTuckInput, PLAYER, "Tuck");
             StartInput(ref playerGrappleInput, PLAYER, "Grapple");
             StartInput(ref playerDashInput, PLAYER, "Dash");
+            StartInput(ref playerTwerkInput, PLAYER, "Twerk");
             StartInput(ref resetToCheckPointInput, PLAYER, "Reset");
         }
 
@@ -118,6 +122,7 @@ namespace Com.IsartDigital.Input
             UpdatePlayerTuck();
             UpdatePlayerDash();
             UpdatePlayerGrapple();
+            UpdatePlayerTwerk();
 
             UpdateResetToCheckPoint();
         }
@@ -196,6 +201,12 @@ namespace Com.IsartDigital.Input
             float lRotateValue = playerDashInput.ReadValue<float>();
             if (playerDashInput.WasPressedThisFrame())
                 OnPlayerDash?.Invoke(lRotateValue);
+        }
+
+        private void UpdatePlayerTwerk()
+        {
+            if (playerTwerkInput.WasPressedThisFrame())
+                OnPlayerTwerk?.Invoke();
         }
 
         private void UpdateResetToCheckPoint()
