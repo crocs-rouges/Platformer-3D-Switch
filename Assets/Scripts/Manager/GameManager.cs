@@ -56,7 +56,6 @@ namespace Com.IsartDigital
         private int currentWheelNumber;
 
         private bool allLetterTake;
-        private bool allWheelTake;
 
 
         public Vector3 lastCheckPointPosition;
@@ -67,7 +66,6 @@ namespace Com.IsartDigital
             // Find Number of Letter & Wheel
             WheelCollectible[] lWheels = FindObjectsByType<WheelCollectible>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             finishWheelNumber = lWheels.Count() - 1;
-            if (finishWheelNumber == 0) allWheelTake = true;
             Debug.Log($"number of wheel to collect {finishWheelNumber}");
 
             LetterCollectible[] lLetters = FindObjectsByType<LetterCollectible>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -97,16 +95,13 @@ namespace Com.IsartDigital
         {
             currentWheelNumber++;
             if (currentWheelNumber >= finishWheelNumber)
-            {
-                allWheelTake = true;
                 CheckWin();
-            }
             OnWheelChange?.Invoke(currentWheelNumber, finishWheelNumber);
         }
 
         private void CheckWin()
         {
-            if (!allLetterTake || !allWheelTake) return;
+            if (!allLetterTake) return;
 
             // Show Win Screen
             PlayerController.OnKillPlayer?.Invoke();
