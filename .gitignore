@@ -36,9 +36,7 @@ ExportedObj/
 *.pdb.meta
 *.mdb.meta
 sysinfo.txt
-*.apk
 *.aab
-*.unitypackage
 *.app
 crashlytics-build.properties
 .utmp
