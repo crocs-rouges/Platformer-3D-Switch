@@ -3,6 +3,7 @@ using Com.IsartDigital.UI;
 using UnityEngine.UI;
 using TMPro;
 using Com.IsartDigital.player;
+using Com.IsartDigital.Input;
 
 // Author : Romain Chevalier
 
@@ -22,6 +23,8 @@ namespace Com.IsartDigital
             base.Open();
             GameManager.OnLetterChange += AddLetterCollectible;
             GameManager.OnWheelChange += AddWheelCollectible;
+
+            InputManager.OnPauseGame += Switch;
         }
 
         private void Update()
