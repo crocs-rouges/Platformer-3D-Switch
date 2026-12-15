@@ -66,16 +66,16 @@ namespace Com.IsartDigital
         {
             // Find Number of Letter & Wheel
             WheelCollectible[] lWheels = FindObjectsByType<WheelCollectible>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            finishWheelNumber = lWheels.Count();
+            finishWheelNumber = lWheels.Count() - 1;
             if (finishWheelNumber == 0) allWheelTake = true;
             Debug.Log($"number of wheel to collect {finishWheelNumber}");
 
             LetterCollectible[] lLetters = FindObjectsByType<LetterCollectible>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            finishLetterNumber = lLetters.Count();
+            finishLetterNumber = lLetters.Count() - 1;
             if (finishLetterNumber == 0) allLetterTake = true;
             Debug.Log($"number of letter to collect {finishLetterNumber}");
 
-            CustomTimer.CreateTimer(transform, 0.2f).OnTimeout += () =>
+            CustomTimer.CreateTimer(transform, 1f).OnTimeout += () =>
             {
                 OnWheelChange?.Invoke(currentWheelNumber, finishWheelNumber);
                 OnLetterChange?.Invoke(currentLetterNumber, finishLetterNumber);

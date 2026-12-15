@@ -22,7 +22,7 @@ Shader "Custom/CollectibleOutline"
 
             Cull Off
             ZWrite Off
-            ZTest Always
+            ZTest Greater
             Blend One One
 
             HLSLPROGRAM
